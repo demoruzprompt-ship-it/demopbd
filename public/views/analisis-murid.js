@@ -31,7 +31,7 @@ export function analisisMuridView(root) {
           sel('Isih', f.isih, [['rankTing', 'Kedudukan tingkatan'], ['rankKelas', 'Kedudukan kelas'], ['gp', 'GP'], ['nama', 'Nama']], (v) => { f.isih = v; })),
         h('p', { class: 'kecil' }, `${hasil.length} murid`),
         h('div', { class: 'kad' }, jadual([
-          { label: 'Nama', render: (m) => h('details', {}, h('summary', {}, m.nama), h('div', { class: 'kecil' }, Object.entries(m.gred).map(([k, g]) => `${k} ${m.marks[k] === 'TH' ? 'TH' : m.marks[k]} (${g.gred})`).join(' · ')), m.cadangan ? h('div', { class: 'kecil' }, m.cadangan) : null) },
+          { label: 'Nama', render: (m) => h('details', {}, h('summary', {}, m.nama), h('a', { href: `#/${'profil/' + m.id}`, class: 'kecil' }, 'Profil dan slip'), h('div', { class: 'kecil' }, Object.entries(m.gred).map(([k, g]) => `${k} ${m.marks[k] === 'TH' ? 'TH' : m.marks[k]} (${g.gred})`).join(' · ')), m.cadangan ? h('div', { class: 'kecil' }, m.cadangan) : null) },
           { label: 'Kelas', render: (m) => m.kelas }, { label: 'L/P', render: (m) => m.jantina || '-' },
           { label: 'Jumlah', render: (m) => String(m.jumlah) }, { label: 'Purata', render: (m) => nom(m.purata) }, { label: 'GP', render: (m) => nom(m.gp) },
           { label: 'LS/TLS', render: (m) => lsTeks(m) },

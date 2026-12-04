@@ -5,6 +5,15 @@ import { bina } from '/shared/analisis.js';
 let pilihan = null; // exam_id dikongsi antara skrin analisis
 const cache = new Map(); // `${exam_id}@${versi}` -> { data, list }
 
+/** Muat dan kira data satu peperiksaan (cache ikut versi). Dikongsi dengan skrin profil dan panitia. */
+export async function ambilModel(examId, paksa = false) {
+  const data = await api(`/api/exams/${examId}/data`);
+  const k = `${examId}@${data.versi}`;
+  if (paksa || !cache.has(k)) cache.set(k, { data, list: bina(data) });
+  const c = cache.get(k);
+  return { data: c.data, semua: c.list };
+}
+
 export const pct = (v) => (v == null ? '-' : `${(v * 100).toFixed(1)}%`);
 export const nom = (v, d = 2) => (v == null ? '-' : Number(v).toFixed(d));
 export const tarikhMY = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.split('-').reverse().join('/') : '');
@@ -16,13 +25,13 @@ export const lsTeks = (m) => (m.ls === true ? 'LS' : m.ls === false ? 'TLS' : '-
  * Rangka skrin analisis: pemilih peperiksaan + tapis tingkatan + cetak. lukis(kotak, ctx) dipanggil setiap kali data/tapis berubah.
  * ctx = { data, semua, list (selepas tapis tingkatan), tingkatan, admin }
  */
-export function analisisHalaman(root, { tajuk, lukis }) {
+export function analisisHalaman(root, { tajuk, lukis, sembunyiTajukCetak = false }) {
   let exams = [];
   let model = null; // { data, semua }
   let tingkatan = '';
   const pemilih = h('div', { class: 'toolbar pemilih' });
   const isi = h('div');
-  root.append(h('h1', {}, tajuk), pemilih, isi);
+  root.append(h('h1', { class: sembunyiTajukCetak ? 'tidak-cetak' : '' }, tajuk), pemilih, isi);
 
   async function muatSenarai() {
     isi.replaceChildren(h('div', { class: 'kad skeleton' }, kosong('Memuatkan...')));

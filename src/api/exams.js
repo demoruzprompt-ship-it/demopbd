@@ -5,6 +5,7 @@ import { TABS } from '../schema.js';
 import { assertVersion, bumpVersion, getVersion, parseMeta } from './meta.js';
 import { validateMarkRows } from '../../public/shared/markah.js';
 import { normalizeKp } from '../../public/shared/murid.js';
+import { buangSejarah, tulisSejarah } from './sejarah.js';
 
 const norm = (v) => String(v ?? '').trim();
 const bad = (m) => new HttpError(400, m, 'VALIDASI');
@@ -173,6 +174,9 @@ export async function updateExam(env, db, actor, body, nowIso) {
     const h = header(next.subjek);
     upd.push({ range: a1(e.tab, 'A1'), values: [[...h, ...Array(lebar - h.length).fill('')]] });
   }
+  // Sejarah murid (F-13): jana bila dikunci, buang bila dibuka semula. Dibuat sebelum status ditulis supaya kegagalan membatalkan kunci.
+  if (next.status === 'DIKUNCI' && e.status !== 'DIKUNCI') await tulisSejarah(env, db, e, Date.parse(nowIso));
+  if (e.status === 'DIKUNCI' && next.status !== 'DIKUNCI') await buangSejarah(db, e);
   await db.batchUpdateValues(upd);
   const versi = await bumpVersion(env, db, ver);
   await db.append('LOG', [[nowIso, actor, 'PEPERIKSAAN_UBAH', e.exam_id, ubah.join(', ')]]);
@@ -270,4 +274,36 @@ export async function saveMarks(env, db, actor, examId, body, nowIso) {
   const versi = await bumpVersion(env, db, ver);
   await db.append('LOG', [[nowIso, actor, 'MARKAH_SIMPAN', e.exam_id, `${hasil.length} murid (${bilGanti} diganti)`]]);
   return { disimpan: hasil.length, baru: baru.length, diganti: bilGanti, versi };
+}
+
+// ---------- ulasan guru kelas (F-10) ----------
+/** body: { versi, rows:[{murid_id, teks}] }. teks kosong = buang ulasan. Dibenarkan walaupun peperiksaan dikunci (bukan markah). */
+export async function saveComments(env, db, actor, examId, body, nowIso) {
+  const rows = body.rows;
+  if (!Array.isArray(rows) || !rows.length) throw bad('Tiada ulasan untuk disimpan');
+  if (rows.length > MAX_ROWS) throw bad(`Maksimum ${MAX_ROWS} ulasan sekali simpan`);
+  const ver = await assertVersion(db, body.versi);
+  const core = await readCore(db);
+  const e = findExam(core.exams, examId);
+  const ada = new Set((await db.getValues(a1(e.tab, 'A2:A'))).map((r) => norm(r[0])).filter(Boolean));
+  const baru = new Map();
+  const ralat = [];
+  rows.forEach((r, i) => {
+    const id = norm(r.murid_id);
+    const teks = norm(r.teks).replace(/\s+/g, ' ');
+    if (!ada.has(id)) ralat.push({ baris: i + 1, mesej: 'Murid tiada dalam peperiksaan ini' });
+    else if (teks.length > 300) ralat.push({ baris: i + 1, mesej: 'Ulasan maksimum 300 aksara' });
+    else if (/[\u0000-\u001f]/.test(teks)) ralat.push({ baris: i + 1, mesej: 'Aksara tak sah' });
+    else baru.set(id, teks);
+  });
+  if (ralat.length) throw Object.assign(new HttpError(400, `${ralat.length} ralat dijumpai. Tiada ulasan disimpan.`, 'VALIDASI'), { ralat });
+  const lama = await db.getValues(a1('ULASAN_MURID', 'A1:C'));
+  const kekal = lama.slice(1).filter((r) => norm(r[0]) && !(norm(r[0]) === e.exam_id && baru.has(norm(r[1]))));
+  const semua = [...kekal, ...[...baru].filter(([, t]) => t).map(([id, t]) => [e.exam_id, id, t])];
+  await db.ensureRows({ ULASAN_MURID: semua.length + 1 });
+  if (semua.length) await db.batchUpdateValues([{ range: a1('ULASAN_MURID', `A2:C${semua.length + 1}`), values: semua }]);
+  if (lama.length - 1 > semua.length) await db.clear([a1('ULASAN_MURID', `A${semua.length + 2}:C${lama.length + 1}`)]);
+  const versi = await bumpVersion(env, db, ver);
+  await db.append('LOG', [[nowIso, actor, 'ULASAN_SIMPAN', e.exam_id, `${baru.size} murid`]]);
+  return { disimpan: baru.size, versi };
 }

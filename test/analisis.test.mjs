@@ -103,3 +103,15 @@ test('TH: bilangan murid tak hilang, hadir semua tak kira murid TH', () => {
   assert.equal(l[0].ls, false, 'TH dalam BM = TLS ikut polisi');
   assert.equal(penuh(l).hadirSemua, 50);
 });
+
+test('F-11 rumusan automatik: ayat berasaskan angka, boleh diramal', async () => {
+  const { rumusanSubjek } = await import('../public/shared/rumusan.js');
+  const l = bina(data());
+  const r = rumusanSubjek({ kod: 'BM', nama: 'Bahasa Melayu', list: l });
+  assert.match(r[0], /dicalonkan oleh 51 murid/);
+  assert.ok(r.some((x) => /Kelas terbaik ialah/.test(x)));
+  assert.ok(r.some((x) => /^Cadangan:/.test(x)));
+  assert.match(r[0], new RegExp(statSubjek(l, 'BM').purata.toFixed(2)));
+  assert.deepEqual(rumusanSubjek({ kod: 'XX', list: l }), ['Tiada markah untuk subjek ini dalam pilihan semasa.']);
+  assert.deepEqual(rumusanSubjek({ kod: 'BM', nama: 'BM', list: l }), rumusanSubjek({ kod: 'BM', nama: 'BM', list: l }));
+});

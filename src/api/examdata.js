@@ -21,7 +21,7 @@ export async function getExamData(env, db, examId, { admin, now = Date.now() }) 
   const exams = parseExams(await db.getValues(a1('PEPERIKSAAN', 'A1:J')));
   const e = exams.find((x) => x.exam_id === examId);
   if (!e || (!admin && e.status === 'DRAF')) throw new HttpError(404, 'Peperiksaan tak dijumpai', 'TIADA');
-  const [tab, murid] = await db.batchGet([a1(e.tab, 'A1:ZZ'), a1('MURID', 'A1:E')]);
+  const [tab, murid, um] = await db.batchGet([a1(e.tab, 'A1:ZZ'), a1('MURID', 'A1:E'), a1('ULASAN_MURID', 'A1:C')]);
   const settings = await getSettings(env, db, { now, fresh: admin });
   const head = (tab[0] || []).map(norm);
   const kod = head.slice(FIXED).filter(Boolean);
@@ -34,7 +34,8 @@ export async function getExamData(env, db, examId, { admin, now = Date.now() }) 
   const out = {
     versi, exam,
     subjek: kod.map((k) => settings.subjek.find((s) => s.kod === k) || { kod: k, nama: k }),
-    kelas: settings.kelas, skala: settings.skala, aturan: settings.aturan,
+    kelas: settings.kelas, skala: settings.skala, aturan: settings.aturan, sekolah: settings.sekolah, ulasan_bank: settings.ulasan,
+    ulasan_murid: Object.fromEntries(um.slice(1).filter((r) => norm(r[0]) === examId && norm(r[1])).map((r) => [norm(r[1]), norm(r[2])])),
     murid: murid.slice(1).filter((r) => ada.has(norm(r[0]))).map((r) => ({ murid_id: norm(r[0]), no_kp: admin ? norm(r[1]) : topengKp(norm(r[1])), nama: norm(r[2]), jantina: norm(r[3]), status: norm(r[4]) })),
     rows,
   };

@@ -7,7 +7,8 @@ import { addUser, listUsers, updateUser } from './api/users.js';
 import { getSettings, saveSettings } from './api/settings.js';
 import { addStudents, listStudents, updateStudent } from './api/students.js';
 import { getExamData } from './api/examdata.js';
-import { createExam, deleteExam, getMarks, listExams, saveMarks, updateExam } from './api/exams.js';
+import { getHistory } from './api/sejarah.js';
+import { createExam, deleteExam, getMarks, listExams, saveComments, saveMarks, updateExam } from './api/exams.js';
 
 const SECURITY_HEADERS = {
   'Content-Security-Policy': [
@@ -136,6 +137,18 @@ export function makeHandler(deps = {}) {
     if (dt && m === 'GET') {
       const u = await need(['ADMIN', 'GURU']);
       return json(await getExamData(env, db(), dt[1], { admin: u.role === 'ADMIN', now }));
+    }
+
+    const cm = p.match(/^\/api\/exams\/([A-Za-z0-9_]+)\/comments$/);
+    if (cm && m === 'PUT') {
+      const u = await need(['ADMIN']);
+      return json({ ok: true, ...(await saveComments(env, db(), u.email, cm[1], await body(), new Date(now).toISOString())) });
+    }
+
+    const hs = p.match(/^\/api\/students\/([A-Za-z0-9]+)\/history$/);
+    if (hs && m === 'GET') {
+      const u = await need(['ADMIN', 'GURU']);
+      return json(await getHistory(env, db(), hs[1], { admin: u.role === 'ADMIN', now }));
     }
 
     const mk = p.match(/^\/api\/exams\/([A-Za-z0-9_]+)\/marks$/);

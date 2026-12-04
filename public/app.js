@@ -12,6 +12,8 @@ import { sekolahView } from './views/sekolah.js';
 import { subjekView } from './views/subjek.js';
 import { analisisMuridView } from './views/analisis-murid.js';
 import { lanjutanView } from './views/lanjutan.js';
+import { profilView } from './views/profil.js';
+import { panitiaView } from './views/panitia.js';
 
 const app = document.getElementById('app');
 
@@ -19,7 +21,7 @@ const ANALISIS = [
   { id: 'sekolah', label: 'Sekolah', kod: 'S-03', view: sekolahView, ikon: 'sekolah' },
   { id: 'subjek', label: 'Subjek', kod: 'S-04', view: subjekView, ikon: 'subjek' },
   { id: 'murid', label: 'Murid', kod: 'S-05', view: analisisMuridView, ikon: 'murid' },
-  { id: 'panitia', label: 'Panitia', kod: 'S-07', fasa: 'Fasa 5', ikon: 'panitia' },
+  { id: 'panitia', label: 'Panitia', kod: 'S-07', view: panitiaView, ikon: 'panitia' },
   { id: 'lanjutan', label: 'Lanjutan', kod: 'S-14', view: lanjutanView, ikon: 'lanjutan' },
 ];
 const URUS = [
@@ -65,7 +67,8 @@ function bina() {
   const admin = me.role === 'ADMIN';
   const pra = !me.setup_selesai;
   const id = route();
-  const item = [...ANALISIS, ...URUS].find((x) => x.id === id);
+  const profil = /^profil\/M\d+$/.test(id) ? { id, label: 'Profil Murid', kod: 'S-06', view: (b) => profilView(b, { id: id.slice(7), admin }) } : null;
+  const item = profil || [...ANALISIS, ...URUS].find((x) => x.id === id);
 
   // Kawalan akses sebelah klien hanya untuk UI. Server yang menguatkuasakan (BSD seksyen 4).
   if (pra) { if (id !== 'urus/setup') return go('urus/setup'); }

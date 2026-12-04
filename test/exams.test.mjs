@@ -219,3 +219,58 @@ test('4.4 beban: 1000 murid x 15 subjek, 3 tahun; masa /data dan bina()', async 
   assert.ok(msBina < 1500);
   assert.equal(l.length, N);
 });
+
+test('5.1 sejarah: kunci jana SEJARAH_2026, kunci semula ganti, buka semula buang; history guna sejarah', async () => {
+  const c = await ctx();
+  const id = (await c.buat()).data.exam.exam_id;
+  await c.simpan(id, [1, 2, 3].map((i) => ({ no_kp: c.kp(i), marks: { BM: 50 + i * 10, BI: 70, SJ: 60 } })));
+  const put = async (b) => c.call('PUT', '/api/exams', { body: { versi: await c.versi(), exam_id: id, ...b } });
+  await put({ status: 'TERBIT' });
+  assert.equal(c.mock.tabs.has('SEJARAH_2026'), false);
+  const h0 = (await c.call('GET', '/api/students/M000003/history')).data;
+  assert.equal(h0.rows[0].sumber, 'KIRA');
+  assert.equal(h0.rows[0].rank_tingkatan, 1);
+  assert.equal((await put({ status: 'DIKUNCI' })).status, 200);
+  const t = c.mock.tabs.get('SEJARAH_2026').rows;
+  assert.deepEqual(t[0], ['exam_id', 'murid_id', 'tingkatan', 'kelas_id', 'markah_json', 'gred_json', 'purata', 'rank_kelas', 'rank_tingkatan']);
+  assert.equal(t.length, 4);
+  const h = (await c.call('GET', '/api/students/M000003/history')).data;
+  assert.equal(h.rows[0].sumber, 'SEJARAH');
+  assert.deepEqual(h.rows[0].markah, { BM: 80, BI: 70, SJ: 60 });
+  assert.equal(h.rows[0].rank_kelas, 1);
+  assert.equal(h.murid.nama, 'MURID 3');
+  await put({ status: 'TERBIT' });
+  assert.equal(c.mock.tabs.get('SEJARAH_2026').rows.filter((r) => r[0]).length, 1, 'dibuang bila dibuka semula');
+  await c.simpan(id, [{ no_kp: c.kp(1), marks: { BM: 99 } }], { ganti: true });
+  await put({ status: 'DIKUNCI' });
+  assert.equal(c.mock.tabs.get('SEJARAH_2026').rows.filter((r) => r[0]).length, 4);
+  assert.equal((await c.call('GET', '/api/students/M000001/history')).data.rows[0].markah.BM, 99);
+  await put({ status: 'TERBIT' }); await put({ status: 'DIKUNCI' });
+  assert.equal(c.mock.tabs.get('SEJARAH_2026').rows.filter((r) => r[0]).length, 4, 'kunci semula tak gandakan baris');
+  assert.equal((await c.call('GET', '/api/students/M999999/history')).status, 404);
+  assert.equal((await c.call('GET', '/api/students/..%2Fx/history')).status, 404);
+});
+
+test('5.1 ulasan guru kelas: simpan, ganti, buang, dalam /data; dibenarkan walau dikunci; validasi', async () => {
+  const c = await ctx();
+  const id = (await c.buat()).data.exam.exam_id;
+  await c.simpan(id, [1, 2].map((i) => ({ no_kp: c.kp(i), marks: { BM: 50 } })));
+  const sv = async (rows) => c.call('PUT', `/api/exams/${id}/comments`, { body: { versi: await c.versi(), rows } });
+  assert.equal((await sv([{ murid_id: 'M000001', teks: 'Bagus, teruskan.' }, { murid_id: 'M000002', teks: 'Perlu usaha.' }])).status, 200);
+  let d = (await c.call('GET', `/api/exams/${id}/data`)).data;
+  assert.deepEqual(d.ulasan_murid, { M000001: 'Bagus, teruskan.', M000002: 'Perlu usaha.' });
+  assert.equal(c.mock.tabs.get('ULASAN_MURID').rows.filter((r) => r[0]).length, 3);
+  await sv([{ murid_id: 'M000001', teks: 'Baharu' }, { murid_id: 'M000002', teks: '' }]);
+  d = (await c.call('GET', `/api/exams/${id}/data`)).data;
+  assert.deepEqual(d.ulasan_murid, { M000001: 'Baharu' });
+  assert.equal(c.mock.tabs.get('ULASAN_MURID').rows.filter((r) => r[0]).length, 2);
+  assert.equal((await sv([{ murid_id: 'M000009', teks: 'x' }])).status, 400, 'murid tiada dalam peperiksaan');
+  assert.equal((await sv([{ murid_id: 'M000001', teks: 'x'.repeat(301) }])).status, 400);
+  await c.call('PUT', '/api/exams', { body: { versi: await c.versi(), exam_id: id, status: 'TERBIT' } });
+  await c.call('PUT', '/api/exams', { body: { versi: await c.versi(), exam_id: id, status: 'DIKUNCI' } });
+  assert.equal((await sv([{ murid_id: 'M000001', teks: 'Selepas kunci' }])).status, 200);
+  await c.call('POST', '/api/users', { body: { versi: await c.versi(), email: 'guru@sekolah.my', nama: 'C', role: 'GURU' } });
+  assert.equal((await c.call('PUT', `/api/exams/${id}/comments`, { as: 'guru@sekolah.my', body: { versi: await c.versi(), rows: [{ murid_id: 'M000001', teks: 'x' }] } })).status, 403);
+  assert.ok(!JSON.stringify(d.ulasan_bank).includes('undefined'));
+  assert.ok('nama_sekolah' in d.sekolah);
+});

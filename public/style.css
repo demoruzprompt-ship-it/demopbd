@@ -147,3 +147,24 @@ table.heat td,table.heat th{text-align:center;font-size:13px;padding:6px}table.h
 td.pusat{text-align:center}button.pautan-gred{background:none;color:var(--navy);border:0;min-height:44px;min-width:44px;text-decoration:underline;padding:0}
 button.pautan-gred.aktif{font-weight:700}
 @media print{.kad,.kpi{box-shadow:none;break-inside:avoid}.toolbar select,.toolbar button{display:none}}
+
+/* Fasa 5: slip dan laporan (A4 potret) */
+.slip,.laporan{background:#fff;color:#000;border:1px solid #CBD5E1;border-radius:4px;padding:20px;margin:0 0 16px;max-width:794px}
+.slip-kepala{display:flex;gap:12px;align-items:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px}
+.slip-logo{height:64px;width:auto}.slip-sekolah{font-weight:700;font-size:18px}.slip-tajuk{font-weight:700;margin-top:4px}
+.slip table{margin:8px 0;font-size:14px}.slip th,.slip td{border:1px solid #94A3B8;padding:4px 8px;text-align:left;background:#fff;color:#000}
+.slip th[scope=col]{background:#E2E8F0}.slip th[scope=row]{width:22%;background:#F1F5F9}.slip td.pusat{text-align:center}
+.slip-analisis,.slip-ulasan{font-size:14px;margin:8px 0}.slip-ulasan p{border:1px solid #94A3B8;min-height:48px;padding:6px 8px;margin:4px 0}
+.slip-tt{display:flex;justify-content:space-between;gap:24px;margin-top:36px}.slip-tt>div{flex:1}.garis-tt{border-top:1px solid #000;margin-top:40px}
+.rumusan{border:1px dashed #94A3B8;padding:8px;border-radius:4px;min-height:60px}.rumusan:focus{outline:2px solid var(--navy)}
+.laporan h2{font-size:16px;margin:14px 0 6px}
+@page{size:A4;margin:12mm}
+@media print{
+  .tidak-cetak{display:none!important}
+  .slip,.laporan{border:0;padding:0;margin:0;max-width:none;box-shadow:none}
+  .slip{break-after:page;break-inside:avoid}.slip:last-child{break-after:auto}
+  .laporan table,.laporan .kpi,.laporan .baris-bar{break-inside:avoid}
+  .rumusan{border:0;padding:0}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media screen{.slip,.laporan{overflow-x:auto;max-width:100%}}
