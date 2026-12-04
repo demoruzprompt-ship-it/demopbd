@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAPS Sekolah</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><h1>SAPS Sekolah</h1></header>
+<main>
+  <section id="s01" class="kad">
+    <h2>Login</h2>
+    <p class="muted">Gunakan akaun Google yang didaftarkan.</p>
+    <div id="gbtn"></div>
+    <div id="s01-msg" class="status bad" hidden></div>
+  </section>
+
+  <section id="s02" class="kad" hidden>
+    <h2>Setup Sistem</h2>
+    <p>Log masuk sebagai <strong id="emel"></strong>.</p>
+    <p id="setup-info" class="muted">Butang ini mencipta semua tab dan data asas dalam Google Sheet. Selamat dijalankan lebih sekali, data sedia ada tidak dipadam atau digandakan.</p>
+    <div class="baris">
+      <button id="btn-setup" type="button">Run Setup Sistem</button>
+      <button id="btn-keluar" type="button" class="garis">Log keluar</button>
+    </div>
+    <div id="setup-msg" class="status" hidden></div>
+    <div id="setup-laporan" hidden></div>
+  </section>
+</main>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="/app.js" type="module"></script>
+</body>
+</html>

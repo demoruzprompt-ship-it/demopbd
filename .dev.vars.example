@@ -1,0 +1,7 @@
+# Salin ke .dev.vars untuk `wrangler dev`. JANGAN commit .dev.vars.
+SHEET_ID=
+GOOGLE_CLIENT_ID=
+ADMIN_EMAIL=
+GOOGLE_SA_EMAIL=
+GOOGLE_SA_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
+SESSION_SECRET=
