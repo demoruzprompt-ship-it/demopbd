@@ -136,3 +136,14 @@ tr.ralat{background:#FEF2F2!important}
 td.nowrap{white-space:nowrap}
 .kecil{font-size:12px;color:var(--muted)}
 input.markah{width:64px;min-height:36px}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--s3);margin-bottom:var(--s3)}
+.kpi{background:var(--surface);border-radius:8px;padding:var(--s3);box-shadow:0 1px 3px rgba(15,23,42,.08);text-align:left}
+.kpi-btn{border:1px solid transparent;color:inherit;min-height:0}.kpi-btn.aktif{border-color:var(--navy)}
+.kpi-nilai{font-size:26px;font-weight:700;color:var(--navy)}.kpi-label{font-size:13px;color:var(--muted)}
+.baris-bar{display:flex;align-items:center;gap:8px;margin:4px 0}.label-bar{width:36px;font-size:13px;flex:none}.label-bar.lebar{width:64px}
+.bar{position:relative;flex:1;background:#E2E8F0;border-radius:4px;height:22px;overflow:hidden}.bar-isi{background:#93C5FD;height:100%}
+.bar-teks{position:absolute;left:8px;top:0;line-height:22px;font-size:12px;color:#0f172a;mix-blend-mode:normal;text-shadow:0 0 3px #fff}
+table.heat td,table.heat th{text-align:center;font-size:13px;padding:6px}table.heat th[scope=row]{text-align:left}
+td.pusat{text-align:center}button.pautan-gred{background:none;color:var(--navy);border:0;min-height:44px;min-width:44px;text-decoration:underline;padding:0}
+button.pautan-gred.aktif{font-weight:700}
+@media print{.kad,.kpi{box-shadow:none;break-inside:avoid}.toolbar select,.toolbar button{display:none}}

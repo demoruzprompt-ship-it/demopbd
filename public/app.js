@@ -8,15 +8,19 @@ import { tetapanView } from './views/tetapan.js';
 import { muridView } from './views/murid.js';
 import { peperiksaanView } from './views/peperiksaan.js';
 import { importView } from './views/import.js';
+import { sekolahView } from './views/sekolah.js';
+import { subjekView } from './views/subjek.js';
+import { analisisMuridView } from './views/analisis-murid.js';
+import { lanjutanView } from './views/lanjutan.js';
 
 const app = document.getElementById('app');
 
 const ANALISIS = [
-  { id: 'sekolah', label: 'Sekolah', kod: 'S-03', fasa: 'Fasa 4', ikon: 'sekolah' },
-  { id: 'subjek', label: 'Subjek', kod: 'S-04', fasa: 'Fasa 4', ikon: 'subjek' },
-  { id: 'murid', label: 'Murid', kod: 'S-05', fasa: 'Fasa 4', ikon: 'murid' },
+  { id: 'sekolah', label: 'Sekolah', kod: 'S-03', view: sekolahView, ikon: 'sekolah' },
+  { id: 'subjek', label: 'Subjek', kod: 'S-04', view: subjekView, ikon: 'subjek' },
+  { id: 'murid', label: 'Murid', kod: 'S-05', view: analisisMuridView, ikon: 'murid' },
   { id: 'panitia', label: 'Panitia', kod: 'S-07', fasa: 'Fasa 5', ikon: 'panitia' },
-  { id: 'lanjutan', label: 'Lanjutan', kod: 'S-14', fasa: 'Fasa 4', ikon: 'lanjutan' },
+  { id: 'lanjutan', label: 'Lanjutan', kod: 'S-14', view: lanjutanView, ikon: 'lanjutan' },
 ];
 const URUS = [
   { id: 'urus/peperiksaan', label: 'Peperiksaan', kod: 'S-08', view: peperiksaanView },
@@ -84,17 +88,7 @@ function bina() {
   const tabbar = pra ? null : h('nav', { class: 'tabbar', 'aria-label': 'Analisis' }, ANALISIS.map((a) => pautan(a, a.ikon)));
   const main = h('main', { id: 'paparan' });
 
-  // Pemilih Tahun/Peperiksaan kekal di atas skrin analisis (diaktifkan di Fasa 3)
-  if (ANALISIS.some((a) => a.id === id)) {
-    main.append(
-      h(
-        'div',
-        { class: 'pemilih' },
-        h('label', {}, 'Tahun', h('select', { disabled: true, 'aria-label': 'Tahun' }, h('option', {}, new Date().getFullYear()))),
-        h('label', {}, 'Peperiksaan', h('select', { disabled: true, 'aria-label': 'Peperiksaan' }, h('option', {}, 'Belum ada peperiksaan'))),
-      ),
-    );
-  }
+  // Pemilih peperiksaan ada dalam setiap skrin analisis (views/analisis-asas.js)
   const body = h('div');
   main.append(body);
   app.replaceChildren(topbar, navD, main, tabbar);

@@ -6,6 +6,7 @@ import { setupSystem } from './setup.js';
 import { addUser, listUsers, updateUser } from './api/users.js';
 import { getSettings, saveSettings } from './api/settings.js';
 import { addStudents, listStudents, updateStudent } from './api/students.js';
+import { getExamData } from './api/examdata.js';
 import { createExam, deleteExam, getMarks, listExams, saveMarks, updateExam } from './api/exams.js';
 
 const SECURITY_HEADERS = {
@@ -129,6 +130,12 @@ export function makeHandler(deps = {}) {
       if (m === 'POST') return json({ ok: true, ...(await createExam(env, db(), u.email, b, nowIso)) }, 201);
       if (m === 'PUT') return json({ ok: true, ...(await updateExam(env, db(), u.email, b, nowIso)) });
       if (m === 'DELETE') return json({ ok: true, ...(await deleteExam(env, db(), u.email, b, nowIso)) });
+    }
+
+    const dt = p.match(/^\/api\/exams\/([A-Za-z0-9_]+)\/data$/);
+    if (dt && m === 'GET') {
+      const u = await need(['ADMIN', 'GURU']);
+      return json(await getExamData(env, db(), dt[1], { admin: u.role === 'ADMIN', now }));
     }
 
     const mk = p.match(/^\/api\/exams\/([A-Za-z0-9_]+)\/marks$/);

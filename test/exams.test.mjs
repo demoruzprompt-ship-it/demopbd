@@ -173,3 +173,49 @@ test('Skala: 500 baris sekali simpan melepasi had 1000 baris grid', async () => 
   assert.equal((await c.call('GET', `/api/exams/${id}/marks`)).data.rows.length, 500);
   assert.equal((await c.simpan(id, [...mk, mk[0]])).status, 400, 'lebih 500');
 });
+
+test('4.1 /data: guru nampak KP bertopeng, admin penuh; guru tak nampak DRAF; cache dua varian', async () => {
+  const c = await ctx();
+  const id = (await c.buat()).data.exam.exam_id;
+  await c.simpan(id, [{ no_kp: c.kp(1), marks: { BM: 80, BI: 'TH', SJ: 50 } }]);
+  await c.call('POST', '/api/users', { body: { versi: await c.versi(), email: 'guru@sekolah.my', nama: 'Cikgu', role: 'GURU' } });
+  const guru = (p) => c.call('GET', p, { as: 'guru@sekolah.my' });
+  assert.equal((await guru(`/api/exams/${id}/data`)).status, 404, 'DRAF tersembunyi');
+  const a = await c.call('GET', `/api/exams/${id}/data`);
+  assert.equal(a.status, 200);
+  assert.equal(a.data.murid[0].no_kp, c.kp(1));
+  assert.deepEqual(a.data.rows[0].marks, { BM: 80, BI: 'TH', SJ: 50 });
+  assert.ok(a.data.skala.length >= 2 && a.data.aturan.length && a.data.kelas.length);
+  await c.call('PUT', '/api/exams', { body: { versi: await c.versi(), exam_id: id, status: 'TERBIT' } });
+  const g = await guru(`/api/exams/${id}/data`);
+  assert.equal(g.status, 200);
+  assert.equal(g.data.murid[0].no_kp, `********${c.kp(1).slice(-4)}`);
+  assert.ok(!JSON.stringify(g.data).includes(c.kp(1)), 'KP penuh tak bocor kepada guru');
+  const keys = [...c.env.CACHE.m.keys()].filter((k) => k.includes(':exam:'));
+  assert.equal(keys.length, 2, 'varian admin dan guru');
+  assert.equal((await c.call('GET', '/api/exams/..%2Fx/data')).status, 404);
+});
+
+test('4.4 beban: 1000 murid x 15 subjek, 3 tahun; masa /data dan bina()', async () => {
+  const { bina, ringkas, penuh } = await import('../public/shared/analisis.js');
+  const c = await ctx();
+  const kod = (await c.call('GET', '/api/settings')).data.subjek.filter((s) => s.tingkatan.includes(4)).map((s) => s.kod).slice(0, 12);
+  const id = (await c.buat({ subjek: kod })).data.exam.exam_id;
+  const N = 1000;
+  const mur = Array.from({ length: N }, (_, i) => ({ no_kp: String(700000000000 + i), nama: `MURID ${i}`, kelas_id: c.kelas[0].kelas_id }));
+  for (let i = 0; i < N; i += 250) assert.equal((await c.call('POST', '/api/students', { body: { versi: await c.versi(), rows: mur.slice(i, i + 250) } })).status, 201);
+  for (let i = 0; i < N; i += 250) {
+    const rows = mur.slice(i, i + 250).map((m, j) => ({ no_kp: m.no_kp, marks: Object.fromEntries(kod.map((k, x) => [k, (i + j * 7 + x * 13) % 101])) }));
+    assert.equal((await c.simpan(id, rows)).status, 200);
+  }
+  let t = performance.now();
+  const r = await c.call('GET', `/api/exams/${id}/data`);
+  const ms = performance.now() - t;
+  assert.equal(r.data.rows.length, N);
+  t = performance.now();
+  const l = bina(r.data); ringkas(l); penuh(l);
+  const msBina = performance.now() - t;
+  console.log(`# beban: /data ${ms.toFixed(0)} ms, bina+ringkas 1000 murid ${msBina.toFixed(0)} ms`);
+  assert.ok(msBina < 1500);
+  assert.equal(l.length, N);
+});
