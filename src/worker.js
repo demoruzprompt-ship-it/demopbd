@@ -7,6 +7,8 @@ import { addUser, listUsers, updateUser } from './api/users.js';
 import { getSettings, saveSettings } from './api/settings.js';
 import { addStudents, listStudents, updateStudent } from './api/students.js';
 import { getExamData } from './api/examdata.js';
+import { backup, exportCsv, listLogs, muatSemulaCache } from './api/export.js';
+import { commitTahun, previewTahun } from './api/year.js';
 import { getHistory } from './api/sejarah.js';
 import { createExam, deleteExam, getMarks, listExams, saveComments, saveMarks, updateExam } from './api/exams.js';
 
@@ -150,6 +152,14 @@ export function makeHandler(deps = {}) {
       const u = await need(['ADMIN', 'GURU']);
       return json(await getHistory(env, db(), hs[1], { admin: u.role === 'ADMIN', now }));
     }
+
+    if (p === '/api/year/preview' && m === 'POST') { await need(['ADMIN']); return json(await previewTahun(db())); }
+    if (p === '/api/year/commit' && m === 'POST') { const u = await need(['ADMIN']); return json({ ok: true, ...(await commitTahun(env, db(), u.email, await body(), new Date(now).toISOString())) }); }
+    const ex = p.match(/^\/api\/export\/([A-Za-z0-9_-]+)$/);
+    if (ex && m === 'GET') { await need(['ADMIN']); return exportCsv(env, db(), ex[1], { now }); }
+    if (p === '/api/backup' && m === 'POST') { const u = await need(['ADMIN']); return backup(env, db(), u.email, new Date(now).toISOString()); }
+    if (p === '/api/logs' && m === 'GET') { await need(['ADMIN']); const q = url.searchParams; return json(await listLogs(db(), { q: q.get('q') || '', tindakan: q.get('tindakan') || '', offset: q.get('offset'), limit: q.get('limit') })); }
+    if (p === '/api/cache/refresh' && m === 'POST') { const u = await need(['ADMIN']); return json({ ok: true, ...(await muatSemulaCache(env, db(), u.email, await body(), new Date(now).toISOString())) }); }
 
     const mk = p.match(/^\/api\/exams\/([A-Za-z0-9_]+)\/marks$/);
     if (mk) {

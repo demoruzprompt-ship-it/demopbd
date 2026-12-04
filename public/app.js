@@ -14,6 +14,7 @@ import { analisisMuridView } from './views/analisis-murid.js';
 import { lanjutanView } from './views/lanjutan.js';
 import { profilView } from './views/profil.js';
 import { panitiaView } from './views/panitia.js';
+import { tahunView } from './views/tahun.js';
 
 const app = document.getElementById('app');
 
@@ -28,7 +29,7 @@ const URUS = [
   { id: 'urus/peperiksaan', label: 'Peperiksaan', kod: 'S-08', view: peperiksaanView },
   { id: 'urus/import', label: 'Import Markah', kod: 'S-09', view: importView },
   { id: 'urus/murid', label: 'Urus Murid', kod: 'S-10', view: muridView },
-  { id: 'urus/tahun', label: 'Buka Tahun Baru', kod: 'S-11', fasa: 'Fasa 6' },
+  { id: 'urus/tahun', label: 'Buka Tahun Baru', kod: 'S-11', view: tahunView },
   { id: 'urus/tetapan', label: 'Tetapan', kod: 'S-12', view: tetapanView },
   { id: 'urus/pengguna', label: 'Pengguna, Log & Backup', kod: 'S-13', view: penggunaView },
   { id: 'urus/setup', label: 'Setup Sistem', kod: 'S-02', view: setupView },

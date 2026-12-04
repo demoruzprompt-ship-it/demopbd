@@ -14,7 +14,7 @@ const parseKelas = (rows) => rows.slice(1).filter((r) => norm(r[0])).map((r) => 
 const parseMurid = (rows) => rows.map((r, i) => ({ r, row: i + 1 })).slice(1).filter(({ r }) => norm(r[0])).map(({ r, row }) => ({ murid_id: norm(r[0]), no_kp: norm(r[1]), nama: norm(r[2]), jantina: norm(r[3]), status: norm(r[4]), row }));
 const parseEnrol = (rows) => rows.map((r, i) => ({ r, row: i + 1 })).slice(1).filter(({ r }) => norm(r[0])).map(({ r, row }) => ({ tahun: norm(r[0]), murid_id: norm(r[1]), tingkatan: Number(r[2]), kelas_id: norm(r[3]), nota: norm(r[4]), row }));
 
-async function readAll(db) {
+export async function readAll(db) {
   const [meta, murid, enrol, kelas] = await db.batchGet([a1('META', 'A1:B'), a1('MURID', 'A1:E'), a1('ENROLMEN', 'A1:E'), a1('KELAS', 'A1:F')]);
   return { meta: parseMeta(meta), murid: parseMurid(murid), enrol: parseEnrol(enrol), kelas: parseKelas(kelas), muridLen: murid.length, enrolLen: enrol.length };
 }
