@@ -4,6 +4,8 @@ import { loginView } from './views/login.js';
 import { setupView } from './views/setup.js';
 import { placeholderView } from './views/placeholder.js';
 import { penggunaView } from './views/pengguna.js';
+import { tetapanView } from './views/tetapan.js';
+import { muridView } from './views/murid.js';
 
 const app = document.getElementById('app');
 
@@ -17,9 +19,9 @@ const ANALISIS = [
 const URUS = [
   { id: 'urus/peperiksaan', label: 'Peperiksaan', kod: 'S-08', fasa: 'Fasa 3' },
   { id: 'urus/import', label: 'Import Markah', kod: 'S-09', fasa: 'Fasa 3' },
-  { id: 'urus/murid', label: 'Urus Murid', kod: 'S-10', fasa: 'Fasa 2' },
+  { id: 'urus/murid', label: 'Urus Murid', kod: 'S-10', view: muridView },
   { id: 'urus/tahun', label: 'Buka Tahun Baru', kod: 'S-11', fasa: 'Fasa 6' },
-  { id: 'urus/tetapan', label: 'Tetapan', kod: 'S-12', fasa: 'Fasa 2' },
+  { id: 'urus/tetapan', label: 'Tetapan', kod: 'S-12', view: tetapanView },
   { id: 'urus/pengguna', label: 'Pengguna, Log & Backup', kod: 'S-13', view: penggunaView },
   { id: 'urus/setup', label: 'Setup Sistem', kod: 'S-02', view: setupView },
 ];

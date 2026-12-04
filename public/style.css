@@ -113,3 +113,24 @@ td .emel{overflow-wrap:anywhere}
   .menu-panel{left:auto;right:var(--s3);width:300px;border-radius:8px;top:60px}
 }
 @media print{#topbar,.nav-d,.tabbar,.pemilih,#toasts{display:none!important}body{background:#fff}main{padding:0}}
+
+/* Fasa 2 */
+textarea{border:1px solid #CBD5E1;border-radius:6px;padding:8px 12px;font:inherit;width:100%;background:#fff;color:var(--text)}
+table.edit td{padding:6px 8px}
+table.edit input[type=text],table.edit input[type=number],table.edit select,table.edit textarea{min-height:40px;min-width:90px}
+table.edit input.cek,input.cek{min-height:0;width:20px;height:20px;min-width:0}
+.kecil-cek{display:inline-flex;align-items:center;gap:2px;font-size:12px;margin-right:6px}
+.tingkatan{flex-wrap:nowrap;gap:0}
+.toolbar{display:flex;gap:var(--s2);flex-wrap:wrap;align-items:flex-end;margin-bottom:var(--s3)}
+.toolbar .medan-kecil{flex:1;min-width:140px;font-size:12px;color:var(--muted);display:flex;flex-direction:column}
+.toolbar .medan-kecil input,.toolbar .medan-kecil select{margin-top:2px}
+tr.ralat{background:#FEF2F2!important}
+.ralat-teks{color:var(--bad);font-size:12px;margin-top:2px}
+.sah-teks{color:var(--ok);font-size:12px}
+.logo-prev{max-height:72px;max-width:200px;display:block;margin:var(--s2) 0}
+.skema{border:1px solid var(--garis);border-radius:8px;padding:var(--s3);margin-bottom:var(--s3)}
+.skema h3{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap}
+.halaman{display:flex;gap:var(--s2);align-items:center;justify-content:flex-end;margin-top:var(--s2);flex-wrap:wrap}
+.ringkas{display:flex;gap:var(--s3);flex-wrap:wrap;margin:var(--s2) 0}
+.ringkas strong{font-size:18px}
+td.nowrap{white-space:nowrap}

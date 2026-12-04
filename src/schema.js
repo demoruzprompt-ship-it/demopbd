@@ -35,6 +35,8 @@ const SUBJEK_ATAS = [
   ['PJPK', 'Pendidikan Jasmani dan Kesihatan'],
 ];
 // Nama daripada screenshot T2, perlu disahkan cikgu (BSD seksyen 6)
+// Subjek yang diajar di semua tingkatan (disahkan: BM, BI, PAI, PJPK diajar T1-T5)
+const SEMUA_TINGKATAN = new Set(['BM', 'BI', 'PAI', 'PJPK']);
 const SUBJEK_RENDAH = [
   ['MAT', 'Matematik'],
   ['SEJ', 'Sejarah'],
@@ -84,7 +86,7 @@ const ATURAN = [
  */
 export function buildSeeds({ adminEmail, tahun, nowIso }) {
   const subjek = [
-    ...SUBJEK_ATAS.map(([k, n], i) => [k, n, '4,5', i + 1, 'YA']),
+    ...SUBJEK_ATAS.map(([k, n], i) => [k, n, SEMUA_TINGKATAN.has(k) ? '1,2,3,4,5' : '4,5', i + 1, 'YA']),
     ...SUBJEK_RENDAH.map(([k, n], i) => [k, n, '1,2,3', SUBJEK_ATAS.length + i + 1, 'YA']),
   ];
   return {

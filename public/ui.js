@@ -80,3 +80,61 @@ export function jadual(lajur, baris, { kosongTeks = 'Tiada rekod' } = {}) {
     ),
   );
 }
+
+/** Modal input teks. Pulang Promise<string|null>. validate(v) pulang mesej ralat atau ''. */
+export function promptModal({ title, label, value = '', confirmText = 'Simpan', validate = () => '' }) {
+  return new Promise((resolve) => {
+    const input = h('input', { type: 'text', value, maxlength: '30' });
+    const ralat = h('div', { class: 'ralat-medan', hidden: true, role: 'alert' });
+    const tutup = (v) => { document.removeEventListener('keydown', onKey); latar.remove(); resolve(v); };
+    const onKey = (e) => e.key === 'Escape' && tutup(null);
+    const hantar = () => {
+      const m = validate(input.value);
+      if (m) { ralat.textContent = m; ralat.hidden = false; return; }
+      tutup(input.value);
+    };
+    input.addEventListener('keydown', (e) => e.key === 'Enter' && hantar());
+    const latar = h('div', { class: 'latar', onclick: (e) => e.target === latar && tutup(null) },
+      h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+        h('h2', {}, title), h('label', { class: 'medan' }, label, input), ralat,
+        h('div', { class: 'baris' }, h('button', { class: 'garis', type: 'button', onclick: () => tutup(null) }, 'Batal'), h('button', { type: 'button', onclick: hantar }, confirmText))));
+    document.addEventListener('keydown', onKey);
+    document.getElementById('modal-root').append(latar);
+    input.focus();
+  });
+}
+
+/**
+ * Editor jadual untuk senarai rekod. rows = tatasusunan objek yang diubah terus (draf).
+ * columns: {key,label,type:'text'|'number'|'ro'|'select'|'cek'|'tingkatan'|'area', options:[[v,l]], baru:true (hanya boleh diedit pada baris baharu)}
+ */
+export function gridEditor(columns, rows, { onRemove, canRemove = () => true, kosongTeks = 'Tiada baris', lock = () => false } = {}) {
+  const wrap = h('div', { class: 'skrol' });
+  const render = () => {
+    if (!rows.length) { wrap.replaceChildren(kosong(kosongTeks)); return; }
+    const cell = (r, c) => {
+      const mati = lock(r) || c.type === 'ro' || (c.baru && !r._baru);
+      if (c.type === 'ro') return h('span', {}, r[c.key]);
+      if (c.type === 'cek') return h('input', { type: 'checkbox', class: 'cek', checked: r[c.key] !== false, disabled: mati, 'aria-label': c.label, onchange: (e) => { r[c.key] = e.target.checked; } });
+      if (c.type === 'tingkatan') {
+        return h('div', { class: 'baris tingkatan' }, [1, 2, 3, 4, 5].map((t) => h('label', { class: 'kecil-cek' }, h('input', { type: 'checkbox', class: 'cek', checked: (r[c.key] || []).includes(t), disabled: mati, onchange: (e) => { const s = new Set(r[c.key] || []); e.target.checked ? s.add(t) : s.delete(t); r[c.key] = [...s].sort(); } }), `T${t}`)));
+      }
+      if (c.type === 'select') {
+        const sel = h('select', { disabled: mati, 'aria-label': c.label, onchange: (e) => { r[c.key] = c.numeric ? Number(e.target.value) : e.target.value; } }, c.options.map(([v, l]) => h('option', { value: v, selected: String(r[c.key]) === String(v) }, l)));
+        return sel;
+      }
+      const tag = c.type === 'area' ? 'textarea' : 'input';
+      const el = h(tag, { type: c.type === 'number' ? 'number' : 'text', 'aria-label': c.label, disabled: mati, maxlength: c.max, rows: c.type === 'area' ? '2' : null, onchange: null });
+      el.value = r[c.key] ?? '';
+      el.addEventListener('input', () => { r[c.key] = c.type === 'number' && el.value !== '' ? Number(el.value) : el.value; });
+      return el;
+    };
+    wrap.replaceChildren(h('table', { class: 'edit' },
+      h('thead', {}, h('tr', {}, columns.map((c) => h('th', { scope: 'col' }, c.label)), onRemove ? h('th', {}, '') : null)),
+      h('tbody', {}, rows.map((r, i) => h('tr', {}, columns.map((c) => h('td', {}, cell(r, c))),
+        onRemove ? h('td', { class: 'tindakan' }, canRemove(r) && !lock(r) ? h('button', { class: 'garis kecil', type: 'button', onclick: () => { onRemove(r, i); render(); } }, 'Buang') : null) : null)))));
+  };
+  render();
+  wrap.refresh = render;
+  return wrap;
+}

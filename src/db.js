@@ -131,6 +131,25 @@ export function createDb(env, { fetchFn = fetch, sleep = (ms) => new Promise((r)
       if (!data.length) return;
       await call('POST', `${base}/values:batchUpdate`, { valueInputOption: 'RAW', data });
     },
+    /** Kosongkan range (nilai sahaja). */
+    async clear(ranges) {
+      if (!ranges.length) return;
+      await call('POST', `${base}/values:batchClear`, { ranges });
+    },
+    /**
+     * Pastikan tab cukup baris sebelum menulis (grid asal 1,000 baris; tulis ke luar grid ditolak Sheets).
+     * need: { NAMA_TAB: bilanganBarisDiperlukan }
+     */
+    async ensureRows(need) {
+      const sheets = await this.listSheets();
+      const reqs = [];
+      for (const [tab, min] of Object.entries(need)) {
+        const s = sheets.find((x) => x.title === tab);
+        if (!s) throw new SheetsError(404, `Tab ${tab} tiada`);
+        if (s.rowCount < min) reqs.push({ appendDimension: { sheetId: s.sheetId, dimension: 'ROWS', length: min - s.rowCount + 500 } });
+      }
+      await this.batchUpdate(reqs);
+    },
     /** Request struktur (addSheet, repeatCell, ...) */
     async batchUpdate(requests) {
       if (!requests.length) return;

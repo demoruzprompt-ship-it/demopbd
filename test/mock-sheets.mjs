@@ -18,7 +18,7 @@ export function createMockSheets() {
   const tabs = new Map(); // title -> { sheetId, rows: [][], frozen, textCols:Set }
   const stats = { tokenCalls: 0, apiCalls: 0, fail429: 0 };
   let nextDefault = 0;
-  tabs.set('Sheet1', { sheetId: nextDefault++, rows: [], frozen: 0, textCols: new Set() });
+  tabs.set('Sheet1', { sheetId: nextDefault++, rows: [], frozen: 0, textCols: new Set(), rowCount: 1000 });
 
   const colIdx = (a) => [...a].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
   const parseRange = (r) => {
@@ -43,32 +43,55 @@ export function createMockSheets() {
     const path = decodeURIComponent(url.pathname.replace('/v4/spreadsheets/', ''));
     const body = init.body ? JSON.parse(init.body) : null;
     if (init.method === 'GET' && !path.includes('/values')) {
-      return ok({ sheets: [...tabs].map(([title, t]) => ({ properties: { sheetId: t.sheetId, title, gridProperties: { rowCount: 1000, columnCount: 26 } } })) });
+      return ok({ sheets: [...tabs].map(([title, t]) => ({ properties: { sheetId: t.sheetId, title, gridProperties: { rowCount: t.rowCount ?? 1000, columnCount: 26 } } })) });
     }
     if (path.endsWith('/values:batchGet')) {
-      return ok({
-        valueRanges: url.searchParams.getAll('ranges').map((r) => {
-          const { tab } = parseRange(r);
-          if (!tabs.has(tab)) return null;
-          return { values: tabs.get(tab).rows.map((row) => row.map((c) => String(c ?? ''))) };
-        }).map((v, i) => v || { values: [] }),
-        _missing: url.searchParams.getAll('ranges').some((r) => !tabs.has(parseRange(r).tab)),
-      });
+      const slice = (r) => {
+        const { tab } = parseRange(r);
+        if (!tabs.has(tab)) return { missing: true };
+        const m = r.match(/!([A-Z]+)(\d*)(?::([A-Z]+)(\d*))?$/);
+        const c1 = m ? colIdx(m[1]) : 0;
+        const c2 = m && m[3] ? colIdx(m[3]) : 25;
+        const r1 = m && m[2] ? Number(m[2]) - 1 : 0;
+        const r2 = m && m[4] ? Number(m[4]) : undefined;
+        let rows = tabs.get(tab).rows.slice(r1, r2).map((row) => (row || []).slice(c1, c2 + 1).map((c) => String(c ?? '')));
+        while (rows.length && rows.at(-1).every((c) => c === '')) rows.pop(); // Sheets buang baris kosong di hujung
+        return { values: rows };
+      };
+      const list = url.searchParams.getAll('ranges').map(slice);
+      if (list.some((x) => x.missing)) return err(400, 'Unable to parse range');
+      return ok({ valueRanges: list });
+    }
+    if (path.endsWith('/values:batchClear')) {
+      for (const r of body.ranges) {
+        const { tab } = parseRange(r);
+        const m = r.match(/!([A-Z]+)(\d+):([A-Z]+)(\d+)$/);
+        for (let i = Number(m[2]) - 1; i < Number(m[4]); i++) if (tabs.get(tab).rows[i]) tabs.get(tab).rows[i] = [];
+      }
+      return ok({});
     }
     if (path.includes('/values/') && path.endsWith(':append')) {
       const { tab } = parseRange(path.split('/values/')[1].replace(/:append$/, ''));
-      tabs.get(tab).rows.push(...body.values);
+      const t = tabs.get(tab);
+      let n = t.rows.length;
+      while (n > 0 && (t.rows[n - 1] || []).every((c) => c === '' || c == null)) n--; // append bermula selepas data terakhir
+      t.rows.length = n;
+      t.rows.push(...body.values);
+      if (t.rows.length > t.rowCount) t.rowCount = t.rows.length;
       return ok({});
     }
     if (path.endsWith('/values:batchUpdate')) {
+      let limit = false;
       for (const d of body.data) {
         const { tab, col, row } = parseRange(d.range);
         const t = tabs.get(tab);
+        if (row + d.values.length > t.rowCount) { limit = true; continue; }
         d.values.forEach((vals, i) => {
           const r = (t.rows[row + i] ||= []);
           vals.forEach((v, j) => (r[col + j] = v));
         });
       }
+      if (limit) return err(400, 'Range exceeds grid limits');
       return ok({});
     }
     if (path.endsWith(':batchUpdate')) {
@@ -76,11 +99,13 @@ export function createMockSheets() {
         if (rq.addSheet) {
           const p = rq.addSheet.properties;
           if (tabs.has(p.title)) return err(400, 'sudah wujud');
-          tabs.set(p.title, { sheetId: p.sheetId, rows: [], frozen: p.gridProperties?.frozenRowCount || 0, textCols: new Set() });
+          tabs.set(p.title, { sheetId: p.sheetId, rows: [], frozen: p.gridProperties?.frozenRowCount || 0, textCols: new Set(), rowCount: p.gridProperties?.rowCount ?? 1000 });
         } else if (rq.updateSheetProperties) {
           byId(rq.updateSheetProperties.properties.sheetId).frozen = rq.updateSheetProperties.properties.gridProperties.frozenRowCount;
         } else if (rq.repeatCell?.cell.userEnteredFormat.numberFormat) {
           byId(rq.repeatCell.range.sheetId).textCols.add(rq.repeatCell.range.startColumnIndex);
+        } else if (rq.appendDimension) {
+          byId(rq.appendDimension.sheetId).rowCount += rq.appendDimension.length;
         } else if (rq.deleteSheet) {
           for (const [k, t] of tabs) if (t.sheetId === rq.deleteSheet.sheetId) tabs.delete(k);
         }
