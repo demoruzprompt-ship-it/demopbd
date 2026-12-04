@@ -6,6 +6,7 @@ import { setupSystem } from './setup.js';
 import { addUser, listUsers, updateUser } from './api/users.js';
 import { getSettings, saveSettings } from './api/settings.js';
 import { addStudents, listStudents, updateStudent } from './api/students.js';
+import { createExam, deleteExam, getMarks, listExams, saveMarks, updateExam } from './api/exams.js';
 
 const SECURITY_HEADERS = {
   'Content-Security-Policy': [
@@ -118,6 +119,25 @@ export function makeHandler(deps = {}) {
       }
     }
 
+    if (p === '/api/exams') {
+      const u = await need(['ADMIN', 'GURU']);
+      const admin = u.role === 'ADMIN';
+      if (m === 'GET') return json(await listExams(env, db(), { admin, now }));
+      if (!admin) throw new HttpError(403, 'Tiada kebenaran', 'DITOLAK');
+      const nowIso = new Date(now).toISOString();
+      const b = await body();
+      if (m === 'POST') return json({ ok: true, ...(await createExam(env, db(), u.email, b, nowIso)) }, 201);
+      if (m === 'PUT') return json({ ok: true, ...(await updateExam(env, db(), u.email, b, nowIso)) });
+      if (m === 'DELETE') return json({ ok: true, ...(await deleteExam(env, db(), u.email, b, nowIso)) });
+    }
+
+    const mk = p.match(/^\/api\/exams\/([A-Za-z0-9_]+)\/marks$/);
+    if (mk) {
+      const u = await need(['ADMIN']);
+      if (m === 'GET') return json(await getMarks(db(), mk[1]));
+      if (m === 'PUT') return json({ ok: true, ...(await saveMarks(env, db(), u.email, mk[1], await body(), new Date(now).toISOString())) });
+    }
+
     throw new HttpError(404, 'Tidak dijumpai');
   }
 
@@ -128,7 +148,7 @@ export function makeHandler(deps = {}) {
       try {
         res = await route(request, env, url);
       } catch (e) {
-        if (e instanceof HttpError) res = json({ mesej: e.message, kod: e.kod, ...(e.ralat ? { ralat: e.ralat } : {}) }, e.status);
+        if (e instanceof HttpError) res = json({ mesej: e.message, kod: e.kod, ...(e.ralat ? { ralat: e.ralat } : {}), ...(e.bil_ganti ? { bil_ganti: e.bil_ganti } : {}) }, e.status);
         else if (e instanceof SheetsError) res = json({ mesej: 'Ralat akses Google Sheets', butiran: e.message, petunjuk: sheetsHint(e) }, 502);
         else {
           console.error('ralat tak dijangka', e?.message);

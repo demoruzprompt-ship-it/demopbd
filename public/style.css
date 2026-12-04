@@ -134,3 +134,5 @@ tr.ralat{background:#FEF2F2!important}
 .ringkas{display:flex;gap:var(--s3);flex-wrap:wrap;margin:var(--s2) 0}
 .ringkas strong{font-size:18px}
 td.nowrap{white-space:nowrap}
+.kecil{font-size:12px;color:var(--muted)}
+input.markah{width:64px;min-height:36px}
