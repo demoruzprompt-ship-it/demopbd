@@ -1,7 +1,9 @@
 import { HttpError, json } from './util.js';
 import { createDb, SheetsError } from './db.js';
-import { clearCookie, requireUser, sessionCookie, signSession, verifyGoogleIdToken } from './auth.js';
-import { isSetupDone, setupSystem } from './setup.js';
+import { clearCookie, sessionCookie, signSession, verifyGoogleIdToken } from './auth.js';
+import { invalidateState, loadState, requireUser, resolveUser } from './access.js';
+import { setupSystem } from './setup.js';
+import { addUser, listUsers, updateUser } from './api/users.js';
 
 const SECURITY_HEADERS = {
   'Content-Security-Policy': [
@@ -19,7 +21,7 @@ const SECURITY_HEADERS = {
   'Referrer-Policy': 'same-origin',
 };
 
-// Had kasar per isolate sahaja (best effort). Had sebenar: pertimbang Cloudflare Rate Limiting rules.
+// Had kasar per isolate sahaja (best effort). Had sebenar: Cloudflare Rate Limiting rules.
 const loginHits = new Map();
 function rateLimited(ip, now = Date.now()) {
   const arr = (loginHits.get(ip) || []).filter((t) => now - t < 60_000);
@@ -29,44 +31,7 @@ function rateLimited(ip, now = Date.now()) {
 }
 
 function checkOrigin(request, url) {
-  const o = request.headers.get('Origin');
-  if (o !== url.origin) throw new HttpError(403, 'Origin tidak dibenarkan', 'ORIGIN');
-}
-
-async function route(request, env, url) {
-  const { pathname: p } = url;
-  const m = request.method;
-  if (m !== 'GET' && m !== 'HEAD') checkOrigin(request, url);
-
-  if (p === '/api/config' && m === 'GET') return json({ client_id: env.GOOGLE_CLIENT_ID || '' });
-
-  if (p === '/api/login' && m === 'POST') {
-    if (rateLimited(request.headers.get('CF-Connecting-IP') || 'x')) throw new HttpError(429, 'Terlalu banyak percubaan, cuba sebentar lagi');
-    const body = await request.json().catch(() => ({}));
-    const payload = await verifyGoogleIdToken(body.credential, env);
-    const email = String(payload.email).toLowerCase();
-    if (email !== String(env.ADMIN_EMAIL || '').toLowerCase()) {
-      throw new HttpError(403, 'Email ini tidak dibenarkan. Login pengguna lain dibuka di Fasa 1.', 'DITOLAK');
-    }
-    const token = await signSession(email, env);
-    return json({ email, role: 'ADMIN' }, 200, { 'Set-Cookie': sessionCookie(token) });
-  }
-
-  if (p === '/api/logout' && m === 'POST') return json({ ok: true }, 200, { 'Set-Cookie': clearCookie() });
-
-  if (p === '/api/me' && m === 'GET') {
-    const user = await requireUser(request, env, ['ADMIN']);
-    const setup_selesai = await isSetupDone(createDb(env));
-    return json({ ...user, setup_selesai });
-  }
-
-  if (p === '/api/setup' && m === 'POST') {
-    const user = await requireUser(request, env, ['ADMIN']); // ADMIN_EMAIL sahaja
-    const report = await setupSystem(createDb(env), env);
-    return json({ ok: true, report, oleh: user.email });
-  }
-
-  throw new HttpError(404, 'Tidak dijumpai');
+  if (request.headers.get('Origin') !== url.origin) throw new HttpError(403, 'Origin tidak dibenarkan', 'ORIGIN');
 }
 
 function sheetsHint(e) {
@@ -75,8 +40,64 @@ function sheetsHint(e) {
   return undefined;
 }
 
-export default {
-  async fetch(request, env) {
+/** deps dipakai untuk ujian: fetchFn, sleep, now(), verifyIdToken */
+export function makeHandler(deps = {}) {
+  const nowMs = () => (deps.now ? deps.now() : Date.now());
+  const verifyIdToken = deps.verifyIdToken || ((tok, env) => verifyGoogleIdToken(tok, env));
+
+  async function route(request, env, url) {
+    const { pathname: p } = url;
+    const m = request.method;
+    if (m !== 'GET' && m !== 'HEAD') checkOrigin(request, url);
+    const now = nowMs();
+    const dbOpts = { fetchFn: deps.fetchFn, sleep: deps.sleep, now: deps.now };
+    const db = () => createDb(env, dbOpts);
+    const need = (roles, opt = {}) => requireUser(request, env, db(), roles, { now, ...opt });
+    const body = () => request.json().catch(() => ({}));
+
+    if (p === '/api/config' && m === 'GET') return json({ client_id: env.GOOGLE_CLIENT_ID || '' });
+
+    if (p === '/api/login' && m === 'POST') {
+      if (rateLimited(request.headers.get('CF-Connecting-IP') || 'x')) throw new HttpError(429, 'Terlalu banyak percubaan, cuba sebentar lagi');
+      const payload = await verifyIdToken((await body()).credential, env);
+      const email = String(payload.email).toLowerCase();
+      const state = await loadState(env, db(), { fresh: true, now });
+      const user = resolveUser(env, state, email);
+      if (!user) throw new HttpError(403, 'Email ini tidak dibenarkan. Hubungi admin sekolah.', 'DITOLAK');
+      const token = await signSession(email, env, now);
+      return json({ email, nama: user.nama, role: user.role, setup_selesai: state.setup }, 200, { 'Set-Cookie': sessionCookie(token) });
+    }
+
+    if (p === '/api/logout' && m === 'POST') return json({ ok: true }, 200, { 'Set-Cookie': clearCookie() });
+
+    if (p === '/api/me' && m === 'GET') {
+      const u = await need(['ADMIN', 'GURU'], { allowPreSetup: true });
+      return json({ email: u.email, nama: u.nama, role: u.role, setup_selesai: u.setup_selesai });
+    }
+
+    if (p === '/api/setup' && m === 'POST') {
+      const u = await need(['ADMIN'], { allowPreSetup: true });
+      if (u.email !== String(env.ADMIN_EMAIL || '').toLowerCase()) throw new HttpError(403, 'Hanya ADMIN_EMAIL boleh run setup', 'DITOLAK');
+      const report = await setupSystem(db(), env, { now: new Date(now) });
+      await invalidateState(env);
+      return json({ ok: true, report, oleh: u.email });
+    }
+
+    if (p === '/api/users') {
+      const u = await need(['ADMIN']);
+      if (m === 'GET') return json({ users: await listUsers(db()) });
+      if (m === 'POST' || m === 'PUT') {
+        const nowIso = new Date(now).toISOString();
+        const out = m === 'POST' ? await addUser(db(), u.email, await body(), nowIso) : await updateUser(db(), u.email, await body(), nowIso);
+        await invalidateState(env);
+        return json({ user: out }, m === 'POST' ? 201 : 200);
+      }
+    }
+
+    throw new HttpError(404, 'Tidak dijumpai');
+  }
+
+  return async function fetch(request, env) {
     const url = new URL(request.url);
     let res;
     if (url.pathname.startsWith('/api/')) {
@@ -96,5 +117,7 @@ export default {
     const out = new Response(res.body, res);
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
     return out;
-  },
-};
+  };
+}
+
+export default { fetch: makeHandler() };

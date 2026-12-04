@@ -55,6 +55,11 @@ export function createMockSheets() {
         _missing: url.searchParams.getAll('ranges').some((r) => !tabs.has(parseRange(r).tab)),
       });
     }
+    if (path.includes('/values/') && path.endsWith(':append')) {
+      const { tab } = parseRange(path.split('/values/')[1].replace(/:append$/, ''));
+      tabs.get(tab).rows.push(...body.values);
+      return ok({});
+    }
     if (path.endsWith('/values:batchUpdate')) {
       for (const d of body.data) {
         const { tab, col, row } = parseRange(d.range);

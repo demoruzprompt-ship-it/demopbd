@@ -82,17 +82,3 @@ export function readCookie(request, name) {
 
 export const sessionCookie = (token) => `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_HOURS * 3600}`;
 export const clearCookie = () => `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`;
-
-/**
- * Setiap handler data mesti panggil ini dahulu (BSD seksyen 4).
- * Fasa 0: satu-satunya pengguna ialah ADMIN_EMAIL. Role TIDAK pernah datang daripada browser.
- */
-export async function requireUser(request, env, roles = ['ADMIN']) {
-  const s = await verifySession(readCookie(request, COOKIE), env);
-  if (!s) throw new HttpError(401, 'Sila login semula', 'TIADA_SESI');
-  const isAdmin = s.email === String(env.ADMIN_EMAIL || '').toLowerCase();
-  const role = isAdmin ? 'ADMIN' : null;
-  if (!role) throw new HttpError(403, 'Akaun ini tidak dibenarkan', 'DITOLAK');
-  if (!roles.includes(role)) throw new HttpError(403, 'Tiada kebenaran', 'DITOLAK');
-  return { email: s.email, role };
-}

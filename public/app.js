@@ -1,112 +1,108 @@
-const $ = (id) => document.getElementById(id);
+import { h, ikon, toast } from './ui.js';
+import { api } from './api.js';
+import { loginView } from './views/login.js';
+import { setupView } from './views/setup.js';
+import { placeholderView } from './views/placeholder.js';
+import { penggunaView } from './views/pengguna.js';
 
-async function api(path, { method = 'GET', body } = {}) {
-  const res = await fetch(path, {
-    method,
-    credentials: 'same-origin',
-    headers: body ? { 'Content-Type': 'application/json' } : {},
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  let data = null;
-  try { data = await res.json(); } catch {}
-  if (!res.ok) {
-    const e = new Error(data?.mesej || `Ralat ${res.status}`);
-    e.status = res.status;
-    e.data = data;
-    throw e;
-  }
-  return data;
+const app = document.getElementById('app');
+
+const ANALISIS = [
+  { id: 'sekolah', label: 'Sekolah', kod: 'S-03', fasa: 'Fasa 4', ikon: 'sekolah' },
+  { id: 'subjek', label: 'Subjek', kod: 'S-04', fasa: 'Fasa 4', ikon: 'subjek' },
+  { id: 'murid', label: 'Murid', kod: 'S-05', fasa: 'Fasa 4', ikon: 'murid' },
+  { id: 'panitia', label: 'Panitia', kod: 'S-07', fasa: 'Fasa 5', ikon: 'panitia' },
+  { id: 'lanjutan', label: 'Lanjutan', kod: 'S-14', fasa: 'Fasa 4', ikon: 'lanjutan' },
+];
+const URUS = [
+  { id: 'urus/peperiksaan', label: 'Peperiksaan', kod: 'S-08', fasa: 'Fasa 3' },
+  { id: 'urus/import', label: 'Import Markah', kod: 'S-09', fasa: 'Fasa 3' },
+  { id: 'urus/murid', label: 'Urus Murid', kod: 'S-10', fasa: 'Fasa 2' },
+  { id: 'urus/tahun', label: 'Buka Tahun Baru', kod: 'S-11', fasa: 'Fasa 6' },
+  { id: 'urus/tetapan', label: 'Tetapan', kod: 'S-12', fasa: 'Fasa 2' },
+  { id: 'urus/pengguna', label: 'Pengguna, Log & Backup', kod: 'S-13', view: penggunaView },
+  { id: 'urus/setup', label: 'Setup Sistem', kod: 'S-02', view: setupView },
+];
+
+let me = null;
+let menuBuka = false;
+
+const route = () => (location.hash.replace(/^#\//, '') || 'sekolah');
+const go = (id) => { location.hash = `#/${id}`; };
+
+function keLogin() {
+  me = null;
+  app.replaceChildren(h('div', { id: 'paparan' }));
+  loginView(app, { onLogin: boot });
 }
 
-function msg(el, teks, jenis) {
-  el.textContent = teks;
-  el.className = `status ${jenis}`;
-  el.hidden = !teks;
-}
-
-function senarai(tajuk, items) {
-  if (!items.length) return null;
-  const frag = document.createDocumentFragment();
-  const h = document.createElement('strong');
-  h.textContent = tajuk;
-  const ul = document.createElement('ul');
-  ul.className = 'senarai';
-  for (const t of items) {
-    const li = document.createElement('li');
-    li.textContent = t;
-    ul.appendChild(li);
-  }
-  frag.append(h, ul);
-  return frag;
-}
-
-function papar(report) {
-  const box = $('setup-laporan');
-  box.replaceChildren();
-  const seed = Object.entries(report.seed_ditambah).map(([k, n]) => `${k}: ${n} baris`);
-  for (const f of [
-    senarai('Tab dicipta', report.tab_dibuat),
-    senarai('Tab sedia ada', report.tab_sedia_ada),
-    senarai('Data asas ditambah', seed),
-    senarai('Amaran', report.amaran),
-  ]) if (f) box.appendChild(f);
-  box.hidden = false;
-}
-
-async function tunjukSetup() {
-  $('s01').hidden = true;
-  $('s02').hidden = false;
-  const me = await api('/api/me');
-  $('emel').textContent = me.email;
-  if (me.setup_selesai) {
-    msg($('setup-msg'), 'Setup sudah siap. Anda boleh jalankan semula dengan selamat jika perlu.', 'ok');
-    $('btn-setup').textContent = 'Jalankan semula Setup';
-  }
-}
-
-async function onCredential(resp) {
-  msg($('s01-msg'), '', 'bad');
+async function boot() {
   try {
-    await api('/api/login', { method: 'POST', body: { credential: resp.credential } });
-    await tunjukSetup();
-  } catch (e) {
-    msg($('s01-msg'), e.message, 'bad');
+    me = await api('/api/me');
+  } catch {
+    return keLogin();
   }
+  if (!me.setup_selesai) go('urus/setup'); // S-02 hanya sebelum setup siap (AFD seksyen 3)
+  else if (!location.hash || route() === 'urus/setup') go('sekolah');
+  bina();
 }
 
-$('btn-setup').addEventListener('click', async () => {
-  const b = $('btn-setup');
-  b.disabled = true;
-  msg($('setup-msg'), 'Sedang setup, sila tunggu...', 'warn');
-  try {
-    const r = await api('/api/setup', { method: 'POST' });
-    papar(r.report);
-    msg($('setup-msg'), r.report.setup_selesai ? 'Setup siap.' : 'Setup tak lengkap, lihat amaran di bawah.', r.report.setup_selesai ? 'ok' : 'warn');
-  } catch (e) {
-    const petunjuk = e.data?.petunjuk ? ` ${e.data.petunjuk}` : '';
-    msg($('setup-msg'), `${e.message}.${petunjuk}${e.data?.butiran ? ` (${e.data.butiran})` : ''}`, 'bad');
-  } finally {
-    b.disabled = false;
+function pautan(item, ikonNama) {
+  const a = h('a', { href: `#/${item.id}`, 'aria-current': route() === item.id ? 'page' : null }, ikonNama ? [ikon(ikonNama), h('span', {}, item.label)] : item.label);
+  a.addEventListener('click', () => { menuBuka = false; queueMicrotask(() => me && bina()); });
+  return a;
+}
+
+function bina() {
+  const admin = me.role === 'ADMIN';
+  const pra = !me.setup_selesai;
+  const id = route();
+  const item = [...ANALISIS, ...URUS].find((x) => x.id === id);
+
+  // Kawalan akses sebelah klien hanya untuk UI. Server yang menguatkuasakan (BSD seksyen 4).
+  if (pra) { if (id !== 'urus/setup') return go('urus/setup'); }
+  else if (!item) return go('sekolah');
+  else if (id.startsWith('urus/') && !admin) { toast('Halaman ini untuk admin sahaja', 'bad'); return go('sekolah'); }
+
+  const menuBtn = h('button', { class: 'ikon-btn', type: 'button', 'aria-label': 'Menu', 'aria-expanded': String(menuBuka), onclick: () => { menuBuka = !menuBuka; bina(); } }, ikon(menuBuka ? 'tutup' : 'menu'));
+  const panel = menuBuka
+    ? h(
+        'div',
+        { class: 'menu-panel' },
+        admin ? [h('div', { class: 'kepala' }, 'Urus'), ...URUS.map((u) => pautan(u))] : null,
+        h('div', { class: 'kepala' }, me.nama || me.email),
+        h('button', { class: 'item', type: 'button', onclick: async () => { await api('/api/logout', { method: 'POST' }).catch(() => {}); keLogin(); } }, 'Log keluar'),
+      )
+    : null;
+
+  const topbar = h('header', { id: 'topbar' }, h('span', { class: 'jenama' }, 'SAPS Sekolah'), h('span', { class: 'ruang' }), h('span', { class: 'pengguna-nama' }, me.nama || me.email), menuBtn, panel);
+  const navD = pra ? null : h('nav', { class: 'nav-d', 'aria-label': 'Analisis' }, h('div', { class: 'dalam' }, ANALISIS.map((a) => pautan(a))));
+  const tabbar = pra ? null : h('nav', { class: 'tabbar', 'aria-label': 'Analisis' }, ANALISIS.map((a) => pautan(a, a.ikon)));
+  const main = h('main', { id: 'paparan' });
+
+  // Pemilih Tahun/Peperiksaan kekal di atas skrin analisis (diaktifkan di Fasa 3)
+  if (ANALISIS.some((a) => a.id === id)) {
+    main.append(
+      h(
+        'div',
+        { class: 'pemilih' },
+        h('label', {}, 'Tahun', h('select', { disabled: true, 'aria-label': 'Tahun' }, h('option', {}, new Date().getFullYear()))),
+        h('label', {}, 'Peperiksaan', h('select', { disabled: true, 'aria-label': 'Peperiksaan' }, h('option', {}, 'Belum ada peperiksaan'))),
+      ),
+    );
   }
+  const body = h('div');
+  main.append(body);
+  app.replaceChildren(topbar, navD, main, tabbar);
+
+  const cur = item || ANALISIS[0];
+  if (cur.view) cur.view(body, { me, onDone: boot });
+  else placeholderView(body, { kod: cur.kod, tajuk: cur.label, fasa: cur.fasa, analisis: ANALISIS.includes(cur) });
+}
+
+window.addEventListener('hashchange', () => me && bina());
+window.addEventListener('sesi-tamat', () => { if (me) { toast('Sesi tamat. Sila login semula.', 'bad'); keLogin(); } });
+document.addEventListener('click', (e) => {
+  if (menuBuka && !e.target.closest('.menu-panel, .ikon-btn')) { menuBuka = false; if (me) bina(); }
 });
-
-$('btn-keluar').addEventListener('click', async () => {
-  await api('/api/logout', { method: 'POST' }).catch(() => {});
-  location.reload();
-});
-
-async function init() {
-  const { client_id } = await api('/api/config');
-  if (!client_id) return msg($('s01-msg'), 'GOOGLE_CLIENT_ID belum ditetapkan.', 'bad');
-  try {
-    await tunjukSetup(); // sesi masih sah
-    return;
-  } catch {}
-  const mula = () => {
-    google.accounts.id.initialize({ client_id, callback: onCredential });
-    google.accounts.id.renderButton($('gbtn'), { theme: 'outline', size: 'large', text: 'signin_with', locale: 'ms' });
-  };
-  if (window.google?.accounts) mula();
-  else window.addEventListener('load', mula);
-}
-init();
+boot();

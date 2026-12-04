@@ -1,0 +1,82 @@
+// Komponen UI asas (DBD seksyen 6). Semua teks masuk melalui textContent/createTextNode, tiada innerHTML.
+export function h(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) {
+    if (c == null || c === false) continue;
+    e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  }
+  return e;
+}
+
+const NS = 'http://www.w3.org/2000/svg';
+const PATHS = {
+  sekolah: 'M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6',
+  subjek: 'M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2M8 7h7',
+  murid: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+  panitia: 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6',
+  lanjutan: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  menu: 'M4 6h16M4 12h16M4 18h16',
+  tutup: 'M6 6l12 12M18 6L6 18',
+};
+export function ikon(nama) {
+  const s = document.createElementNS(NS, 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('class', 'ikon');
+  s.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS(NS, 'path');
+  p.setAttribute('d', PATHS[nama] || '');
+  s.append(p);
+  return s;
+}
+
+export function toast(teks, jenis = '') {
+  const el = h('div', { class: `toast ${jenis}`, role: jenis === 'bad' ? 'alert' : 'status' }, teks);
+  document.getElementById('toasts').append(el);
+  setTimeout(() => el.remove(), jenis === 'bad' ? 7000 : 3500);
+}
+
+/** Modal pengesahan. Pulang Promise<boolean>. */
+export function confirmModal({ title, body, confirmText = 'Teruskan', danger = false }) {
+  return new Promise((resolve) => {
+    const root = document.getElementById('modal-root');
+    const tutup = (v) => {
+      document.removeEventListener('keydown', onKey);
+      latar.remove();
+      resolve(v);
+    };
+    const onKey = (e) => e.key === 'Escape' && tutup(false);
+    const ya = h('button', { class: danger ? 'bahaya' : '', type: 'button', onclick: () => tutup(true) }, confirmText);
+    const latar = h(
+      'div',
+      { class: 'latar', onclick: (e) => e.target === latar && tutup(false) },
+      h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, h('h2', {}, title), h('p', {}, body), h('div', { class: 'baris' }, h('button', { class: 'garis', type: 'button', onclick: () => tutup(false) }, 'Batal'), ya)),
+    );
+    document.addEventListener('keydown', onKey);
+    root.append(latar);
+    ya.focus();
+  });
+}
+
+export const badge = (teks, kelas = '') => h('span', { class: `badge ${kelas || String(teks).toLowerCase()}` }, teks);
+export const kosong = (teks) => h('div', { class: 'kosong' }, teks);
+
+/** Jadual dalam bekas boleh skrol (halaman tak skrol mendatar). */
+export function jadual(lajur, baris, { kosongTeks = 'Tiada rekod' } = {}) {
+  if (!baris.length) return kosong(kosongTeks);
+  return h(
+    'div',
+    { class: 'skrol' },
+    h(
+      'table',
+      {},
+      h('thead', {}, h('tr', {}, lajur.map((l) => h('th', { scope: 'col' }, l.label)))),
+      h('tbody', {}, baris.map((b) => h('tr', {}, lajur.map((l) => h('td', { class: l.kelas || '' }, l.render(b)))))),
+    ),
+  );
+}

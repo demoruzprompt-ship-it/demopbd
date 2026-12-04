@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { b64urlEncode, utf8 } from '../src/util.js';
-import { _resetJwksCache, requireUser, signSession, verifyGoogleIdToken, verifySession, COOKIE } from '../src/auth.js';
+import { _resetJwksCache, signSession, verifyGoogleIdToken, verifySession } from '../src/auth.js';
 
 const env = { GOOGLE_CLIENT_ID: 'cid', SESSION_SECRET: 's'.repeat(40), ADMIN_EMAIL: 'Admin@x.my' };
 
@@ -45,12 +45,4 @@ test('sesi: sah, diubah suai ditolak, luput ditolak', async () => {
   assert.equal(await verifySession(`${palsu}.${s}`, env), null);
   assert.equal(await verifySession(t, env, Date.now() + 9 * 3600_000), null);
   assert.equal(await verifySession(t, { ...env, SESSION_SECRET: 'lain'.repeat(10) }), null);
-});
-
-test('requireUser: tiada sesi 401; ADMIN_EMAIL lulus; email lain 403', async () => {
-  const req = (tok) => new Request('https://x/api', { headers: tok ? { Cookie: `${COOKIE}=${tok}` } : {} });
-  await assert.rejects(requireUser(req(null), env), { status: 401 });
-  const ok = await requireUser(req(await signSession('admin@x.my', env)), env);
-  assert.deepEqual(ok, { email: 'admin@x.my', role: 'ADMIN' });
-  await assert.rejects(requireUser(req(await signSession('lain@x.my', env)), env), { status: 403 });
 });
