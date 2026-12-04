@@ -8,8 +8,8 @@
     "binding": "ASSETS",
     "run_worker_first": true
   },
-  // Ganti dengan ID namespace KV `saps-cache` (IPD langkah 11)
-  "kv_namespaces": [{ "binding": "CACHE", "id": "GANTI_DENGAN_ID_KV" }],
+  // KV namespace `saps-cache` (IPD langkah 11)
+  "kv_namespaces": [{ "binding": "CACHE", "id": "90a58421b0be48719e1e1061d77f713f" }],
   // Variables (SHEET_ID, GOOGLE_CLIENT_ID, ADMIN_EMAIL) dan Secrets diisi di dashboard.
   // keep_vars supaya ia tak hilang bila deploy semula. Jangan letak `vars` di sini.
   "keep_vars": true
