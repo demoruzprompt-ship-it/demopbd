@@ -22,6 +22,7 @@ const PATHS = {
   murid: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
   panitia: 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6',
   lanjutan: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  trend: 'M3 17l6-6 4 4 8-8M15 7h6v6',
   menu: 'M4 6h16M4 12h16M4 18h16',
   tutup: 'M6 6l12 12M18 6L6 18',
 };

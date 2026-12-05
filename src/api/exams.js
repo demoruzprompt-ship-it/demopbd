@@ -4,7 +4,8 @@ import { a1 } from '../db.js';
 import { TABS } from '../schema.js';
 import { assertVersion, bumpVersion, getVersion, parseMeta } from './meta.js';
 import { validateMarkRows } from '../../public/shared/markah.js';
-import { normalizeKp } from '../../public/shared/murid.js';
+import { jantinaDariKp, normalizeKp, resolveKelas, squash, kpError, MAX_NAMA } from '../../public/shared/murid.js';
+import { readAll } from './students.js';
 import { buangSejarah, tulisSejarah } from './sejarah.js';
 
 const norm = (v) => String(v ?? '').trim();
@@ -306,4 +307,85 @@ export async function saveComments(env, db, actor, examId, body, nowIso) {
   const versi = await bumpVersion(env, db, ver);
   await db.append('LOG', [[nowIso, actor, 'ULASAN_SIMPAN', e.exam_id, `${baru.size} murid`]]);
   return { disimpan: baru.size, versi };
+}
+
+// ---------- import tahun lalu (Trend Tahunan) ----------
+/**
+ * Import satu peperiksaan tahun lepas dalam satu langkah: cipta peperiksaan, murid baharu (status TAMAT) jika KP belum ada,
+ * enrolmen tahun berkenaan, dan markah. Semua disahkan dahulu; tiada apa ditulis jika ada ralat.
+ * body: { versi, tahun, nama, tarikh?, kaedah_rank?, subjek:[kod], skala:{tingkatan:skema_id}, rows:[{no_kp,nama,kelas,jantina?,marks:{kod:raw}}] }
+ */
+export async function imporSejarah(env, db, actor, body, nowIso) {
+  const rows = body.rows;
+  if (!Array.isArray(rows) || !rows.length) throw bad('Tiada baris untuk diimport');
+  if (rows.length > MAX_ROWS) throw bad(`Maksimum ${MAX_ROWS} baris sekali import`);
+  await assertVersion(db, body.versi);
+  const [d, core] = await Promise.all([readAll(db), readCore(db)]);
+  const tahun = norm(body.tahun);
+  const semasa = norm(core.meta.tahun_semasa?.nilai);
+  if (!/^\d{4}$/.test(tahun)) throw bad('Tahun tak sah');
+  if (semasa && Number(tahun) >= Number(semasa)) throw bad(`Import tahun lalu hanya untuk tahun sebelum ${semasa}. Guna Import Markah biasa untuk tahun semasa.`);
+  const nama = validateNama(body.nama);
+  if (core.exams.some((e) => e.tahun === tahun && e.nama.toLowerCase() === nama.toLowerCase())) throw conflict(`Peperiksaan "${nama}" ${tahun} sudah wujud.`, 'WUJUD');
+
+  const muridByKp = new Map(d.murid.map((m) => [normalizeKp(m.no_kp), m]));
+  const muridById = new Map(d.murid.map((m) => [m.murid_id, m]));
+  const enrol = new Map(d.enrol.filter((e) => e.tahun === tahun).map((e) => [e.murid_id, { tingkatan: e.tingkatan, kelas_id: e.kelas_id }]));
+  let maxId = Math.max(0, ...d.murid.map((m) => Number(m.murid_id.slice(1)) || 0));
+  const muridBaru = []; const enrolBaru = []; const ralat = [];
+  const tingkatan = new Set();
+  const tambahRalat = (i, mesej) => ralat.push({ baris: i + 1, mesej });
+  const dilihat = new Map();
+  rows.forEach((r, i) => {
+    const kp = normalizeKp(r.no_kp);
+    const e = kpError(kp);
+    if (e) return tambahRalat(i, e);
+    if (dilihat.has(kp)) return tambahRalat(i, `No. KP berulang dalam paste (sama dengan baris ${dilihat.get(kp) + 1})`);
+    dilihat.set(kp, i);
+    const kelas = resolveKelas(r.kelas, d.kelas);
+    let m = muridByKp.get(kp);
+    if (!m) {
+      const n = squash(r.nama);
+      if (!n) return tambahRalat(i, 'Murid belum ada dalam sistem: lajur NAMA diperlukan');
+      if (n.length > MAX_NAMA || /[\u0000-\u001f]/.test(n)) return tambahRalat(i, 'Nama tak sah');
+      const j = ['L', 'P'].includes(String(r.jantina || '').toUpperCase()) ? String(r.jantina).toUpperCase() : jantinaDariKp(kp);
+      if (!j) return tambahRalat(i, 'Jantina diperlukan (nombor pasport)');
+      m = { murid_id: `M${String(++maxId).padStart(6, '0')}`, no_kp: kp, nama: n, jantina: j, status: 'TAMAT' };
+      muridByKp.set(kp, m); muridById.set(m.murid_id, m); muridBaru.push(m);
+    }
+    if (!enrol.has(m.murid_id)) {
+      if (!kelas) return tambahRalat(i, r.kelas ? `Kelas "${r.kelas}" tak dijumpai. Tambah kelas di Tetapan dahulu.` : 'Kelas diperlukan untuk tahun ini');
+      enrol.set(m.murid_id, { tingkatan: kelas.tingkatan, kelas_id: kelas.kelas_id });
+      enrolBaru.push([tahun, m.murid_id, kelas.tingkatan, kelas.kelas_id, 'MASUK']);
+    }
+    tingkatan.add(Number(enrol.get(m.murid_id).tingkatan));
+  });
+  if (ralat.length) throw Object.assign(new HttpError(400, `${ralat.length} ralat dijumpai. Tiada data disimpan.`, 'VALIDASI'), { ralat: ralat.slice(0, 100) });
+
+  const st = validateStruktur({ tingkatan: [...tingkatan].sort(), subjek: body.subjek, skala: body.skala }, core);
+  const ctx = {
+    exam: { tahun, ...st }, muridByKp, muridById, enrol, sedia: new Set(),
+    subjekTingkatan: new Map(core.subjek.map((s) => [s.kod, new Set(s.tingkatan)])),
+  };
+  const hasil = validateMarkRows(rows.map((r) => ({ no_kp: r.no_kp, marks: r.marks })), ctx);
+  const ralatMarkah = hasil.flatMap((x, i) => x.ralat.map((mesej) => ({ baris: i + 1, mesej })));
+  if (ralatMarkah.length) throw Object.assign(new HttpError(400, `${ralatMarkah.length} ralat dijumpai. Tiada data disimpan.`, 'VALIDASI'), { ralat: ralatMarkah.slice(0, 100) });
+
+  // Tulis: peperiksaan > murid + enrolmen > markah > terbit. Pengesahan di atas menjadikan kegagalan separuh jalan jarang berlaku.
+  const c1 = await createExam(env, db, actor, { versi: body.versi, tahun, nama, tarikh: body.tarikh, kaedah_rank: body.kaedah_rank, tingkatan: st.tingkatan, subjek: st.subjek, skala: st.skala }, nowIso);
+  let versi = c1.versi;
+  if (muridBaru.length || enrolBaru.length) {
+    const ver = await assertVersion(db, versi);
+    const mStart = Math.max(d.muridLen, 1) + 1; const eStart = Math.max(d.enrolLen, 1) + 1;
+    await db.ensureRows({ MURID: mStart + muridBaru.length, ENROLMEN: eStart + enrolBaru.length });
+    const tulis = [];
+    if (muridBaru.length) tulis.push({ range: a1('MURID', `A${mStart}`), values: muridBaru.map((m) => [m.murid_id, m.no_kp, m.nama, m.jantina, m.status]) });
+    if (enrolBaru.length) tulis.push({ range: a1('ENROLMEN', `A${eStart}`), values: enrolBaru });
+    await db.batchUpdateValues(tulis);
+    versi = await bumpVersion(env, db, ver);
+  }
+  const mk = await saveMarks(env, db, actor, c1.exam.exam_id, { versi, rows: rows.map((r) => ({ no_kp: r.no_kp, marks: r.marks })) }, nowIso);
+  const t = await updateExam(env, db, actor, { versi: mk.versi, exam_id: c1.exam.exam_id, status: 'TERBIT' }, nowIso);
+  await db.append('LOG', [[nowIso, actor, 'IMPOR_SEJARAH', c1.exam.exam_id, `${nama} ${tahun}: ${rows.length} murid (${muridBaru.length} baharu, ditanda TAMAT)`]]);
+  return { exam: t.exam, murid: rows.length, murid_baru: muridBaru.length, versi: t.versi };
 }

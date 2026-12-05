@@ -10,7 +10,7 @@ import { getExamData } from './api/examdata.js';
 import { backup, exportCsv, listLogs, muatSemulaCache } from './api/export.js';
 import { commitTahun, previewTahun } from './api/year.js';
 import { getHistory } from './api/sejarah.js';
-import { createExam, deleteExam, getMarks, listExams, saveComments, saveMarks, updateExam } from './api/exams.js';
+import { createExam, deleteExam, getMarks, imporSejarah, listExams, saveComments, saveMarks, updateExam } from './api/exams.js';
 
 const SECURITY_HEADERS = {
   'Content-Security-Policy': [
@@ -134,6 +134,8 @@ export function makeHandler(deps = {}) {
       if (m === 'PUT') return json({ ok: true, ...(await updateExam(env, db(), u.email, b, nowIso)) });
       if (m === 'DELETE') return json({ ok: true, ...(await deleteExam(env, db(), u.email, b, nowIso)) });
     }
+
+    if (p === '/api/import-sejarah' && m === 'POST') { const u = await need(['ADMIN']); return json({ ok: true, ...(await imporSejarah(env, db(), u.email, await body(), new Date(now).toISOString())) }, 201); }
 
     const dt = p.match(/^\/api\/exams\/([A-Za-z0-9_]+)\/data$/);
     if (dt && m === 'GET') {

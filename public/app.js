@@ -15,6 +15,8 @@ import { lanjutanView } from './views/lanjutan.js';
 import { profilView } from './views/profil.js';
 import { panitiaView } from './views/panitia.js';
 import { tahunView } from './views/tahun.js';
+import { trendView } from './views/trend.js';
+import { sejarahView } from './views/sejarah.js';
 
 const app = document.getElementById('app');
 
@@ -24,11 +26,13 @@ const ANALISIS = [
   { id: 'murid', label: 'Murid', kod: 'S-05', view: analisisMuridView, ikon: 'murid' },
   { id: 'panitia', label: 'Panitia', kod: 'S-07', view: panitiaView, ikon: 'panitia' },
   { id: 'lanjutan', label: 'Lanjutan', kod: 'S-14', view: lanjutanView, ikon: 'lanjutan' },
+  { id: 'trend', label: 'Trend', kod: 'S-15', view: trendView, ikon: 'trend' },
 ];
 const URUS = [
   { id: 'urus/peperiksaan', label: 'Peperiksaan', kod: 'S-08', view: peperiksaanView },
   { id: 'urus/import', label: 'Import Markah', kod: 'S-09', view: importView },
   { id: 'urus/murid', label: 'Urus Murid', kod: 'S-10', view: muridView },
+  { id: 'urus/sejarah', label: 'Import Tahun Lalu', kod: 'S-16', view: sejarahView },
   { id: 'urus/tahun', label: 'Buka Tahun Baru', kod: 'S-11', view: tahunView },
   { id: 'urus/tetapan', label: 'Tetapan', kod: 'S-12', view: tetapanView },
   { id: 'urus/pengguna', label: 'Pengguna, Log & Backup', kod: 'S-13', view: penggunaView },

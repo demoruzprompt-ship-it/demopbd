@@ -172,3 +172,29 @@ ${top.map((x) => `- ${k(x.m)}`).join('\n')}
 Nota: peraturan TH dan "gagal BM = TLS" masih andaian yang belum disahkan. Hasil kes TH dan gagal BM bergantung pada andaian itu.
 `);
 console.log(JSON.stringify({ murid: murid.length, t4: t4.length, uasa: uasaList.length, ls, purataSek: purataSek.toFixed(2) }));
+
+// ---- tahun lalu (untuk Trend Tahunan): murid rekaan baharu, diimport melalui "Import Tahun Lalu" ----
+// Diletakkan di hujung supaya janaan rawak data sedia ada (PASA/PAT/UASA 2026) tidak berubah.
+const sejarah = (tahun, jenis, kelasList, subj, drift, ting) => {
+  const senarai = [];
+  for (const k of kelasList) {
+    for (let i = 0; i < k.n; i++) {
+      const L = rnd() < 0.5;
+      senarai.push({ kelas: `${k.t} ${k.nama.toUpperCase()}`, nama: namaBaru(L), kp: kpBaru(2010 - (tahun - 2026) - (k.t - 4), L), upaya: 66 + drift + gauss() * 13 });
+    }
+  }
+  const kepala = ['NO IC', 'NAMA', 'KELAS', ...subj];
+  const baris = senarai.map((m) => [m.kp, m.nama, m.kelas, ...subj.map((kod) => markah(m, kod, 0))]);
+  tulis(`06-sejarah-${jenis}-${tahun}.tsv`, [kepala, ...baris]);
+  return senarai.length;
+};
+const T4K = (a, b) => [{ t: 4, nama: 'Ibnu Amir', n: a }, { t: 4, nama: 'Ibnu Kathir', n: b }];
+const T123K = (n) => [{ t: 1, nama: 'Ibnu Amir', n }, { t: 2, nama: 'Ibnu Amir', n }, { t: 3, nama: 'Ibnu Amir', n: Math.round(n / 2) }, { t: 3, nama: 'Ibnu Kathir', n: Math.round(n / 2) }];
+const bilSejarah = {
+  'PASA T4 2023': sejarah(2023, 'PASA-T4', T4K(22, 21), SUBJ_T4, -5),
+  'PASA T4 2024': sejarah(2024, 'PASA-T4', T4K(24, 23), SUBJ_T4, -2),
+  'PASA T4 2025': sejarah(2025, 'PASA-T4', T4K(25, 24), SUBJ_T4, 1),
+  'UASA 2024': sejarah(2024, 'UASA', T123K(19), SUBJ_T123, -3),
+  'UASA 2025': sejarah(2025, 'UASA', T123K(20), SUBJ_T123, 0),
+};
+console.log('Sejarah:', bilSejarah);

@@ -36,11 +36,27 @@ Untuk admin sekolah. Gambar diambil daripada data dummy (rekaan). Menu "Urus" ha
 5. Maks 500 baris sekali paste. Paste mengikut kelas.
 
 ## 6. Analisis
-- **Sekolah**: KPI, taburan gred, banding kelas, heatmap. ![Sekolah](img/s03-sekolah.png)
+- **Sekolah**: KPI, taburan gred berwarna, **keseluruhan setiap tingkatan** (jumlah murid, L/P, purata, GP, gred), banding kelas dan heatmap. ![Sekolah](img/s03-sekolah-tingkatan.png)
 - **Subjek**: pilih subjek, klik nombor untuk senarai murid gred itu. ![Subjek](img/s04-subjek.png)
 - **Murid**: cari, tapis, kedudukan, kategori intervensi. Klik nama untuk profil dan slip. ![Murid](img/s05-murid.png)
 - **Lanjutan**: gagal BM/Sejarah, jantina, analisis penuh, ranking subjek, graf. ![Lanjutan](img/s14-lanjutan.png)
 - Pemilih peperiksaan dan tingkatan di atas setiap skrin. **Muat Semula** ambil data terkini. **Cetak** untuk cetak skrin.
+
+## 6b. Trend Tahunan (perbandingan beberapa tahun)
+![Trend tahunan](img/s15-trend.png)
+- Menu **Trend** (tab ke-6). Pilih **Jenis peperiksaan** (contoh PASA T4), kemudian tandakan tahun yang mahu dibandingkan (2023 hingga 2027, termasuk tahun semasa). Setiap tahun ada warna sendiri.
+- Penapis: **Tingkatan, Kelas, Subjek, Jantina**. **Ukuran**: purata markah, GP, % lulus, % A, % LS, bilangan murid. **Pecahkan garisan** mengikut tingkatan, kelas, jantina atau subjek.
+- Carta: garisan trend, lajur perbandingan tahun, bar bertindan taburan gred (warna tetap setiap gred), jadual warna subjek x tahun (anak panah naik atau turun), radar profil subjek, dan jadual terperinci (jumlah murid, L/P, purata, GP, bilangan setiap gred).
+- Hanya peperiksaan dengan **nama sama** dibandingkan, jadi guna nama konsisten (contoh "PASA T4") setiap tahun.
+![Trend ikut kelas](img/s15-trend-kelas.png)
+
+## 6c. Import Tahun Lalu (admin)
+![Import tahun lalu](img/s16-import-tahun-lalu.png)
+Untuk memasukkan keputusan 2023, 2024, 2025 supaya Trend Tahunan ada data.
+1. Pastikan kelas lama wujud di Tetapan (contoh 4 Ibnu Amir).
+2. Menu Urus > **Import Tahun Lalu**. Pilih tahun, taip nama peperiksaan (sama dengan tahun lain), paste dengan lajur NO IC, NAMA, KELAS dan subjek. Semak, pilih skala gred, Import.
+3. Murid yang belum ada dalam sistem dicipta dengan status **TAMAT**. Murid sedia ada guna semula rekod mereka. Peperiksaan terus diterbitkan.
+4. Hanya untuk tahun sebelum tahun semasa. Maksimum 500 baris sekali. Jika ada ralat, tiada apa disimpan.
 
 ## 7. Slip dan Laporan Panitia
 ![Profil dan slip](img/s06-profil.png)

@@ -191,3 +191,22 @@ table.edit td:nth-child(4){min-width:220px;max-width:300px;font-size:12px}
 .hasil-cari{display:flex;flex-direction:column;gap:6px;margin-bottom:var(--s3)}
 .hasil-cari button{background:#fff;color:var(--text);border:1px solid var(--garis);text-align:left;display:flex;gap:12px;align-items:center;justify-content:space-between;border-radius:10px}
 .hasil-cari button[aria-pressed=true]{border-color:var(--oren);background:#FFF7E6}
+
+/* Trend Tahunan dan carta */
+svg.carta{width:100%;height:auto;max-height:380px;display:block}
+svg.carta-radar{max-width:460px;margin:0 auto}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px}
+.legenda-item{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.legenda-item i{display:inline-block;width:14px;height:14px;border-radius:4px}
+.tahun-pilih{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip-tahun{display:inline-flex;align-items:center;gap:6px;border:2px solid;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;cursor:pointer;background:#fff}
+.chip-tahun input{width:16px;height:16px;margin:0}
+.naik{color:#15803D;font-size:11px;font-weight:700}.turun{color:#B91C1C;font-size:11px;font-weight:700}
+.radar-kotak{margin-top:var(--s3)}
+table.trend-jadual th,table.trend-jadual td{text-align:center;font-size:13px;white-space:nowrap}
+table.trend-jadual th[scope=row]{text-align:center;font-weight:800}
+.ringkas span{font-size:14px}
+@media print{.kad{break-inside:avoid}svg.carta{max-height:300px}}
+
+.mini-tindan{display:flex;height:24px;min-width:220px;border-radius:6px;overflow:hidden;background:#E2E8F0}
+.mini-tindan span{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;min-width:0;overflow:hidden}

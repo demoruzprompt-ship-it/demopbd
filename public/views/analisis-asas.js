@@ -1,6 +1,7 @@
 import { h, kosong, toast } from '../ui.js';
 import { api } from '../api.js';
 import { bina } from '/shared/analisis.js';
+import { teksAtas } from './carta.js';
 
 let pilihan = null; // exam_id dikongsi antara skrin analisis
 const cache = new Map(); // `${exam_id}@${versi}` -> { data, list }
@@ -17,7 +18,7 @@ export async function ambilModel(examId, paksa = false) {
 export const pct = (v) => (v == null ? '-' : `${(v * 100).toFixed(1)}%`);
 export const nom = (v, d = 2) => (v == null ? '-' : Number(v).toFixed(d));
 export const tarikhMY = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.split('-').reverse().join('/') : '');
-export const bar = (nilai, maks, teks) => h('div', { class: 'bar' }, h('div', { class: 'bar-isi', style: `width:${maks ? Math.max(0, Math.min(100, (nilai / maks) * 100)) : 0}%` }), h('span', { class: 'bar-teks' }, teks));
+export const bar = (nilai, maks, teks, warna = '') => h('div', { class: 'bar' }, h('div', { class: 'bar-isi', style: `width:${maks ? Math.max(0, Math.min(100, (nilai / maks) * 100)) : 0}%${warna ? `;background:${warna}` : ''}` }), h('span', { class: 'bar-teks', style: warna && maks && nilai / maks >= 0.12 ? `color:${teksAtas(warna)};text-shadow:none;font-weight:700` : '' }, teks));
 export const kpi = (label, nilai, nota) => h('div', { class: 'kpi' }, h('div', { class: 'kpi-nilai' }, nilai), h('div', { class: 'kpi-label' }, label), nota ? h('div', { class: 'kecil' }, nota) : null);
 export const lsTeks = (m) => (m.ls === true ? 'LS' : m.ls === false ? 'TLS' : '-');
 

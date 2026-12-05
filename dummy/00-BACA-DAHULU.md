@@ -43,3 +43,17 @@ Buka fail `.tsv` dengan Notepad (atau tab dalam `dummy-semua.xlsx`), Ctrl+A, Ctr
 Nama murid kes khas ada dalam `JAWAPAN-SEMAKAN.md`: seorang gagal BM sahaja, seorang gagal Sejarah sahaja, seorang TH dalam Fizik, seorang sangat lemah dan seorang semua A. Semak keputusan LS/TLS mereka dan beritahu saya jika peraturan sekolah berbeza.
 
 Fail dijana oleh `scripts/jana-dummy.mjs` (boleh dijalankan semula untuk data berbeza dengan menukar seed).
+
+
+## Bonus: data 2023 hingga 2025 untuk Trend Tahunan
+Fail `06-sejarah-*.tsv` ialah keputusan tahun lalu (murid rekaan baharu). Guna menu Urus > **Import Tahun Lalu** (bukan Import Markah):
+
+| Fail | Tahun | Nama peperiksaan | Skala |
+|---|---|---|---|
+| 06-sejarah-PASA-T4-2023.tsv | 2023 | PASA T4 | MENENGAH_ATAS |
+| 06-sejarah-PASA-T4-2024.tsv | 2024 | PASA T4 | MENENGAH_ATAS |
+| 06-sejarah-PASA-T4-2025.tsv | 2025 | PASA T4 | MENENGAH_ATAS |
+| 06-sejarah-UASA-2024.tsv | 2024 | UASA | UASA |
+| 06-sejarah-UASA-2025.tsv | 2025 | UASA | UASA |
+
+Nama peperiksaan mesti sama dengan tahun semasa (PASA T4, UASA). Selepas itu buka menu **Trend**. Murid tahun lalu ditanda TAMAT dan tidak masuk senarai murid aktif.
