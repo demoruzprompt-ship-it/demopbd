@@ -94,14 +94,17 @@ export function validateMarkRows(baris, ctx) {
       else if (!ctx.exam.tingkatan.includes(Number(en.tingkatan))) ralat.push(`Tingkatan ${en.tingkatan} tiada dalam peperiksaan ini`);
       if (murid.status && murid.status !== 'AKTIF') amaran.push(`Status murid ${murid.status}`);
       if (b.nama && up(b.nama) !== up(murid.nama)) amaran.push(`Nama dalam paste "${squash(b.nama)}" tak sama dengan sistem "${murid.nama}"`);
-      if (b.kelas && en && ctx.kelasNama?.get(en.kelas_id) && up(b.kelas) !== up(ctx.kelasNama.get(en.kelas_id))) amaran.push(`Kelas dalam paste "${squash(b.kelas)}" berbeza dengan enrolmen "${ctx.kelasNama.get(en.kelas_id)}"`);
+      if (b.kelas && en && ctx.kelasNama?.get(en.kelas_id)) {
+        const terima = [].concat(ctx.kelasNama.get(en.kelas_id)).map(up); // nama kelas boleh disenaraikan: "4 IBNU AMIR", "IBNU AMIR", "IA"
+        if (!terima.includes(up(b.kelas))) amaran.push(`Kelas dalam paste "${squash(b.kelas)}" berbeza dengan enrolmen "${[].concat(ctx.kelasNama.get(en.kelas_id))[0]}"`);
+      }
     }
     const marks = {};
     for (const [kod, raw] of Object.entries(b.marks || {})) {
       if (!dalamExam.has(kod)) { ralat.push(`Subjek ${kod} bukan dalam peperiksaan ini`); continue; }
       const p = parseNilai(raw);
       if (p.ralat) { ralat.push(`${kod}: ${p.ralat}`); continue; }
-      if (p.nilai !== null && en) {
+      if (p.nilai !== null && en && ctx.exam.tingkatan.includes(Number(en.tingkatan))) { // tingkatan salah sudah dilapor sekali di atas
         const t = ctx.subjekTingkatan.get(kod);
         if (t && !t.has(Number(en.tingkatan))) { ralat.push(`${kod}: subjek tak diajar di tingkatan ${en.tingkatan}`); continue; }
       }

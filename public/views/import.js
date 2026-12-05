@@ -52,7 +52,7 @@ export function importView(root) {
       enrol: new Map(murid.filter((m) => m.tingkatan).map((m) => [m.murid_id, { tingkatan: m.tingkatan, kelas_id: m.kelas_id }])),
       sedia,
       subjekTingkatan: new Map(S.subjek.map((s) => [s.kod, new Set(s.tingkatan)])),
-      kelasNama: new Map(S.kelas.map((k) => [k.kelas_id, k.nama])),
+      kelasNama: new Map(S.kelas.map((k) => [k.kelas_id, [`${k.tingkatan} ${k.nama}`, k.nama, `${k.tingkatan} ${k.kod}`, `${k.tingkatan}${k.kod}`, k.kod]])),
     };
   }
 
@@ -121,14 +121,14 @@ export function importView(root) {
       h('div', { class: 'baris' }, badge(`${bil.sah} sah`, 'ok'), bil.salah ? badge(`${bil.salah} bermasalah`, 'bad') : null, bil.ganti ? badge(`${bil.ganti} akan ganti`, 'warn') : null, bil.amaran ? badge(`${bil.amaran} amaran`, 'warn') : null),
       nota.map((n) => h('p', { class: 'kecil' }, n)),
       h('div', { class: 'skrol' }, h('table', { class: 'edit' },
-        h('thead', {}, h('tr', {}, ['#', 'No. KP', 'Nama', ...subj, 'Catatan', ''].map((t) => h('th', { scope: 'col' }, t)))),
+        h('thead', {}, h('tr', {}, ['#', 'No. KP', 'Nama', 'Catatan', ...subj, ''].map((t) => h('th', { scope: 'col' }, t)))),
         h('tbody', {}, paste.rows.map((r, i) => h('tr', { class: v[i].ralat.length ? 'ralat' : '' },
           h('td', {}, String(i + 1)),
           h('td', {}, r.no_kp),
           h('td', {}, v[i].ralat.length ? r.nama : (ctx().muridById.get(v[i].data.murid_id)?.nama || r.nama)),
+          h('td', {}, [...v[i].ralat.map((m) => h('div', { class: 'ralat-teks' }, m)), ...v[i].amaran.map((m) => h('div', { class: 'kecil' }, m)), v[i].ganti && !v[i].ralat.length ? h('div', { class: 'kecil' }, 'Akan ganti markah sedia ada') : null]),
           ...subj.map((k) => h('td', {}, h('input', { type: 'text', class: 'markah', 'aria-label': `${k} baris ${i + 1}`, value: r.marks[k] ?? '', onchange: (e) => { r.marks[k] = e.target.value; lukis(); } }))),
-          h('td', {}, [...v[i].ralat.map((m) => h('div', { class: 'ralat-teks' }, m)), ...v[i].amaran.map((m) => h('div', { class: 'kecil' }, m)), v[i].ganti && !v[i].ralat.length ? h('div', { class: 'kecil' }, 'Akan ganti markah sedia ada') : null])),
-          h('td', {}, h('button', { class: 'garis kecil', type: 'button', onclick: () => { paste.rows.splice(i, 1); lukis(); } }, 'Buang')))))),
+          h('td', {}, h('button', { class: 'garis kecil', type: 'button', onclick: () => { paste.rows.splice(i, 1); lukis(); } }, 'Buang'))))))),
       msg, h('div', { class: 'baris' }, simpan, buang, sifar)));
   }
 

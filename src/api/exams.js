@@ -241,7 +241,7 @@ export async function saveMarks(env, db, actor, examId, body, nowIso) {
     enrol: new Map(enrol.slice(1).filter((r) => norm(r[0]) === e.tahun).map((r) => [norm(r[1]), { tingkatan: Number(r[2]), kelas_id: norm(r[3]) }])),
     sedia: new Set(),
     subjekTingkatan: new Map(core.subjek.map((s) => [s.kod, new Set(s.tingkatan)])),
-    kelasNama: new Map(kelas.slice(1).map((r) => [norm(r[0]), norm(r[2])])),
+    kelasNama: new Map(kelas.slice(1).map((r) => [norm(r[0]), [`${norm(r[1])} ${norm(r[2])}`, norm(r[2]), norm(r[3])]])),
   };
   const lokasi = new Map(); // murid_id -> nombor baris dalam tab
   tab.forEach((r, i) => { if (i > 0 && norm(r[0])) { ctx.sedia.add(norm(r[0])); lokasi.set(norm(r[0]), i + 1); } });

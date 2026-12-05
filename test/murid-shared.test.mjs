@@ -92,3 +92,11 @@ test('validateRows: formula/HTML dalam nama dibiar (selamat diescape/RAW), tetap
   const [b] = validateRows([{ no_kp: '080101010102', nama: 'A\u0007B', kelas: '4 IA' }], ctx());
   assert.match(b.ralat.join(), /aksara tak sah/);
 });
+
+test('F-06 amaran kelas: "4 IBNU AMIR", "IBNU AMIR" dan kod diterima; kelas lain diberi amaran', async () => {
+  const { validateMarkRows } = await import('../public/shared/markah.js');
+  const ctx = { exam: { tahun: '2026', tingkatan: [4], subjek: ['BM'] }, muridByKp: new Map([['100101995001', { murid_id: 'M1', nama: 'A', status: 'AKTIF' }]]), muridById: new Map(), enrol: new Map([['M1', { tingkatan: 4, kelas_id: 'K1' }]]), sedia: new Set(), subjekTingkatan: new Map(), kelasNama: new Map([['K1', ['4 Ibnu Amir', 'Ibnu Amir', 'IA']]]) };
+  const w = (kelas) => validateMarkRows([{ no_kp: '100101995001', kelas, marks: { BM: 50 } }], ctx)[0].amaran.length;
+  assert.deepEqual(['4 IBNU AMIR', 'ibnu amir', 'IA', ''].map(w), [0, 0, 0, 0]);
+  assert.equal(w('4 IBNU KATHIR'), 1);
+});

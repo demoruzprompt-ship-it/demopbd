@@ -168,3 +168,4 @@ button.pautan-gred.aktif{font-weight:700}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 @media screen{.slip,.laporan{overflow-x:auto;max-width:100%}}
+table.edit td:nth-child(4){min-width:220px;max-width:300px;font-size:12px}
