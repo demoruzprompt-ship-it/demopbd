@@ -4,7 +4,7 @@ import { statSubjek, urutanGred } from '/shared/analisis.js';
 import { rumusanSubjek } from '/shared/rumusan.js';
 import { binaSlip } from './slip.js';
 
-let mod = 'laporan'; let subj = ''; let kls = '';
+let mod = 'laporan'; let subj = ''; let kls = ''; let carian = ''; let pilihId = '';
 const edit = new Map(); // `${exam}|${subjek}|${kelas}` -> ayat diedit (hanya dalam sesi ini)
 
 // S-07 Laporan Panitia dan slip satu kelas (F-11, F-10)
@@ -13,10 +13,29 @@ export function panitiaView(root) {
     tajuk: 'Laporan Panitia',
     sembunyiTajukCetak: true,
     lukis(kotak, { data, list, rerender }) {
-      const tab = h('div', { class: 'baris tidak-cetak', role: 'tablist' }, [['laporan', 'Laporan subjek'], ['slip', 'Slip satu kelas']].map(([id, t]) => h('button', { class: mod === id ? '' : 'garis', type: 'button', role: 'tab', 'aria-selected': String(mod === id), onclick: () => { mod = id; rerender(); } }, t)));
+      const tab = h('div', { class: 'baris tidak-cetak', role: 'tablist' }, [['laporan', 'Laporan subjek'], ['slip', 'Slip satu kelas'], ['cari', 'Cari murid (temu waris)']].map(([id, t]) => h('button', { class: mod === id ? '' : 'garis', type: 'button', role: 'tab', 'aria-selected': String(mod === id), onclick: () => { mod = id; rerender(); } }, t)));
       const kelas = [...new Map(list.map((m) => [m.kelas_id, m.kelas])).entries()].sort((a, b) => String(a[1]).localeCompare(String(b[1]), 'ms'));
       if (!kelas.some(([id]) => id === kls)) kls = '';
       const pilKelas = (semua) => h('label', { class: 'medan-kecil' }, 'Kelas', h('select', { onchange: (e) => { kls = e.target.value; rerender(); } }, semua ? h('option', { value: '' }, 'Semua kelas') : null, kelas.map(([id, n]) => h('option', { value: id, selected: id === kls }, n))));
+      if (mod === 'cari') {
+        // Guru nampak No. KP bertopeng sahaja; carian guna nama atau 4 digit akhir No. KP (12 digit ditaip pun diterima, 4 digit akhir dipadankan).
+        const q = carian.trim().toLowerCase();
+        const digit = carian.replace(/\D/g, '');
+        const hasil = !q ? [] : list.filter((m) => m.nama.toLowerCase().includes(q) || (digit.length >= 4 && String(m.no_kp || '').endsWith(digit.slice(-4)))).sort((a, b) => a.nama.localeCompare(b.nama, 'ms')).slice(0, 12);
+        const dipilih = hasil.find((m) => m.id === pilihId) || (hasil.length === 1 ? hasil[0] : null);
+        const input = h('input', { type: 'text', value: carian, placeholder: 'Taip nama atau 4 digit akhir No. KP', autocomplete: 'off', 'aria-label': 'Cari murid' });
+        input.addEventListener('input', () => { carian = input.value; pilihId = ''; rerender(); const n = document.querySelector('.carian input'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } });
+        kotak.replaceChildren(tab,
+          h('div', { class: 'toolbar tidak-cetak' }, h('label', { class: 'medan-kecil carian' }, 'Cari nama atau No. KP', input),
+            h('button', { type: 'button', disabled: !dipilih, onclick: () => window.print() }, 'Cetak / Simpan PDF')),
+          q && !hasil.length ? h('div', { class: 'kad tidak-cetak' }, kosong('Tiada murid dijumpai')) : null,
+          hasil.length > 1 ? h('div', { class: 'hasil-cari tidak-cetak' }, hasil.map((m) => h('button', { type: 'button', 'aria-pressed': String(m.id === pilihId), onclick: () => { pilihId = m.id; rerender(); } }, h('span', {}, h('strong', {}, m.nama), ` · ${m.kelas}`), h('span', { class: 'kecil' }, m.no_kp ? `${'*'.repeat(8)}${String(m.no_kp).slice(-4)}` : '')))) : null,
+          hasil.length > 1 && !dipilih ? h('p', { class: 'muted tidak-cetak' }, 'Pilih seorang murid untuk papar slip.') : null,
+          dipilih ? h('p', { class: 'muted tidak-cetak' }, 'Untuk PDF: tekan Cetak, pilih "Save as PDF" sebagai pencetak.') : null,
+          dipilih ? h('div', { class: 'slip-kelas' }, binaSlip(dipilih, data)) : null,
+          !q ? h('div', { class: 'kad tidak-cetak' }, kosong('Taip nama murid atau 4 digit akhir No. KP')) : null);
+        return;
+      }
       if (mod === 'slip') {
         if (!kls) kls = kelas[0]?.[0] || '';
         const murid = list.filter((m) => m.kelas_id === kls).sort((a, b) => a.nama.localeCompare(b.nama, 'ms'));

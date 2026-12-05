@@ -36,6 +36,7 @@ const URUS = [
 ];
 
 let me = null;
+let sekolahInfo = {};
 let menuBuka = false;
 
 const route = () => (location.hash.replace(/^#\//, '') || 'sekolah');
@@ -53,13 +54,14 @@ async function boot() {
   } catch {
     return keLogin();
   }
+  if (me.setup_selesai) { try { sekolahInfo = (await api('/api/settings')).sekolah || {}; } catch { sekolahInfo = {}; } }
   if (!me.setup_selesai) go('urus/setup'); // S-02 hanya sebelum setup siap (AFD seksyen 3)
   else if (!location.hash || route() === 'urus/setup') go('sekolah');
   bina();
 }
 
-function pautan(item, ikonNama) {
-  const a = h('a', { href: `#/${item.id}`, 'aria-current': route() === item.id ? 'page' : null }, ikonNama ? [ikon(ikonNama), h('span', {}, item.label)] : item.label);
+function pautan(item, ikonNama, no) {
+  const a = h('a', { href: `#/${item.id}`, 'aria-current': route() === item.id ? 'page' : null }, ikonNama ? [ikon(ikonNama), h('span', {}, item.label)] : [no ? h('span', { class: 'no' }, String(no)) : null, item.label]);
   a.addEventListener('click', () => { menuBuka = false; queueMicrotask(() => me && bina()); });
   return a;
 }
@@ -87,8 +89,17 @@ function bina() {
       )
     : null;
 
-  const topbar = h('header', { id: 'topbar' }, h('span', { class: 'jenama' }, 'SAPS Sekolah'), h('span', { class: 'ruang' }), h('span', { class: 'pengguna-nama' }, me.nama || me.email), menuBtn, panel);
-  const navD = pra ? null : h('nav', { class: 'nav-d', 'aria-label': 'Analisis' }, h('div', { class: 'dalam' }, ANALISIS.map((a) => pautan(a))));
+  const logo = /^https:\/\/[^\s"'<>]+$/.test(sekolahInfo.logo_url || '') ? h('img', { src: sekolahInfo.logo_url, alt: '' }) : 'S';
+  const topbar = h('header', { id: 'topbar' },
+    h('div', { class: 'banner-logo' }, logo),
+    h('div', { class: 'banner-teks' },
+      h('div', { class: 'banner-kicker' }, `Analisis Peperiksaan ${new Date().getFullYear()}`),
+      h('div', { class: 'banner-nama' }, sekolahInfo.nama_sekolah || 'SAPS Sekolah'),
+      sekolahInfo.motto ? h('div', { class: 'banner-motto' }, h('b', {}, 'Motto: '), sekolahInfo.motto) : null),
+    h('span', { class: 'ruang' }),
+    h('span', { class: 'pil' }, h('b', {}, me.role === 'ADMIN' ? 'Admin' : 'Guru'), ` · ${me.nama || me.email}`),
+    menuBtn, panel);
+  const navD = pra ? null : h('nav', { class: 'nav-d', 'aria-label': 'Analisis' }, h('div', { class: 'dalam' }, ANALISIS.map((a, i) => pautan(a, null, i + 1))));
   const tabbar = pra ? null : h('nav', { class: 'tabbar', 'aria-label': 'Analisis' }, ANALISIS.map((a) => pautan(a, a.ikon)));
   const main = h('main', { id: 'paparan' });
 
