@@ -81,7 +81,7 @@ export function bina(data) {
   };
   for (const [kunci, rank, jumlah] of [['kelas_id', 'rankKelas', 'bilKelas'], ['tingkatan', 'rankTing', 'bilTing']]) {
     for (const ahli of kumpul(kunci).values()) {
-      const kd = kedudukan(ahli.map((m) => ({ id: m.id, gp: m.gp, jumlah: m.jumlah, purata: m.purata, ls: m.ls })), kaedah);
+      const kd = kedudukan(ahli.map((m) => ({ id: m.id, gp: m.gp, jumlah: m.jumlah, purata: m.purata, ls: m.ls, lulusSemua: m.lsmp })), kaedah);
       ahli.forEach((m) => { m[rank] = kd.get(m.id) ?? null; m[jumlah] = kd.size; });
     }
   }

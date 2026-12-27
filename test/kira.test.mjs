@@ -64,6 +64,21 @@ test('kedudukan GP: TLS selepas semua LS walaupun GP lebih baik', () => {
   assert.equal(r.get('tls'), 2);
 });
 
+test('kedudukan LULUS_GP: lulus semua dahulu, kemudian GP menaik, jumlah menurun, seri dikongsi', () => {
+  const items = [
+    { id: 'adaF', gp: 2, jumlah: 700, ls: null, lulusSemua: false },
+    { id: 'lulusLemah', gp: 4, jumlah: 400, ls: null, lulusSemua: true },
+    { id: 'lulusA', gp: 3, jumlah: 500, ls: null, lulusSemua: true },
+    { id: 'lulusB', gp: 3, jumlah: 500, ls: null, lulusSemua: true },
+    { id: 'lulusC', gp: 3, jumlah: 510, ls: null, lulusSemua: true },
+    { id: 'kosong', gp: null, jumlah: 0, ls: null, lulusSemua: false },
+  ];
+  const r = kedudukan(items, 'LULUS_GP');
+  assert.deepEqual(['lulusC', 'lulusA', 'lulusB', 'lulusLemah', 'adaF'].map((k) => r.get(k)), [1, 2, 2, 4, 5]);
+  assert.equal(r.has('kosong'), false);
+  assert.equal(kedudukan(items, 'GP').get('adaF'), 1, 'kaedah GP tak berubah');
+});
+
 test('kedudukan PURATA: menurun; murid tanpa markah tiada kedudukan', () => {
   const r = kedudukan([{ id: 'a', purata: 70 }, { id: 'b', purata: 80 }, { id: 'c', purata: 70 }, { id: 'x', purata: null }], 'PURATA');
   assert.deepEqual([r.get('b'), r.get('a'), r.get('c')], [1, 2, 2]);

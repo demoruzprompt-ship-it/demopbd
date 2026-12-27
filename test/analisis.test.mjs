@@ -31,6 +31,16 @@ test('bina: padan sample (LS/TLS, kedudukan kelas dan tingkatan) 51/51', () => {
   });
 });
 
+test('bina: kaedah LULUS_GP pada skala UASA menyusun murid ada F atau TH selepas yang lulus semua', () => {
+  const d = data();
+  const markah = { M0: { BM: 90, SJ: 90, BI: 10 }, M1: { BM: 40, SJ: 40, BI: 40 }, M2: { BM: 90, SJ: 90, BI: 'TH' }, M3: { BM: 70, SJ: 70, BI: null } };
+  d.rows = Object.entries(markah).map(([murid_id, marks]) => ({ murid_id, tingkatan: 1, kelas_id: 'K1', marks }));
+  d.exam = { ...d.exam, tingkatan: [1], subjek: ['BM', 'SJ', 'BI'], skala: { 1: 'UASA' }, kaedah_rank: 'LULUS_GP' };
+  const ikut = (kaedah) => Object.fromEntries(bina({ ...d, exam: { ...d.exam, kaedah_rank: kaedah } }).map((m) => [m.id, [m.rankKelas, m.rankTing]]));
+  assert.deepEqual(ikut('LULUS_GP'), { M3: [1, 1], M1: [2, 2], M0: [3, 3], M2: [4, 4] });
+  assert.deepEqual(ikut('GP'), { M3: [1, 1], M0: [2, 2], M2: [3, 3], M1: [4, 4] });
+});
+
 test('ringkas: KPI sama dengan kiraan bebas daripada fixture', () => {
   const l = bina(data());
   const r = ringkas(l);

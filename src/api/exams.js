@@ -3,6 +3,7 @@ import { HttpError } from '../util.js';
 import { a1 } from '../db.js';
 import { TABS } from '../schema.js';
 import { assertVersion, bumpVersion, getVersion, parseMeta } from './meta.js';
+import { KAEDAH_RANK } from '../../public/shared/kira.js';
 import { validateMarkRows } from '../../public/shared/markah.js';
 import { jantinaDariKp, normalizeKp, resolveKelas, squash, kpError, MAX_NAMA } from '../../public/shared/murid.js';
 import { readAll } from './students.js';
@@ -12,7 +13,7 @@ const norm = (v) => String(v ?? '').trim();
 const bad = (m) => new HttpError(400, m, 'VALIDASI');
 const conflict = (m, kod) => new HttpError(409, m, kod);
 export const STATUS = ['DRAF', 'TERBIT', 'DIKUNCI'];
-const KAEDAH = ['GP', 'PURATA'];
+const KAEDAH = KAEDAH_RANK.map(([k]) => k);
 const PERALIHAN = { DRAF: ['TERBIT'], TERBIT: ['DRAF', 'DIKUNCI'], DIKUNCI: ['TERBIT'] }; // DIKUNCI>TERBIT = buka semula
 const MAX_ROWS = 500;
 const FIXED = ['murid_id', 'tingkatan', 'kelas_id'];

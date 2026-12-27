@@ -23,7 +23,7 @@ Untuk admin sekolah. Gambar diambil daripada data dummy (rekaan). Menu "Urus" ha
 
 ## 4. Peperiksaan
 ![Peperiksaan](img/s08-peperiksaan.png)
-1. **Peperiksaan** > Tambah Peperiksaan: nama, tarikh, tingkatan, subjek, skala gred setiap tingkatan, kaedah ranking (GP atau purata).
+1. **Peperiksaan** > Tambah Peperiksaan: nama, tarikh, tingkatan, subjek, skala gred setiap tingkatan, kaedah ranking: **Mengikut GP**, **Lulus semua dahulu, kemudian GP** (murid yang ada F atau TH disusun selepas semua murid yang lulus semua subjek) atau **Mengikut purata**.
 2. Status: **Draf** (admin sahaja) > **Terbit** (guru nampak) > **Dikunci** (markah tak boleh diubah). Terbit dan Kunci boleh dibuka semula. Hanya Draf boleh dipadam.
 3. Mengunci menjana ringkasan sejarah murid dalam tab `SEJARAH_{tahun}`.
 

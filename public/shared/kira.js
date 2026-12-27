@@ -7,6 +7,13 @@ export const POLISI = {
   TLS_DI_BAWAH: true, // Ranking GP: semua LS dahulu, TLS selepasnya. DISAHKAN: padan 51/51 murid sample PASA T4 2026
 };
 
+/** Kaedah ranking yang boleh dipilih semasa cipta peperiksaan: [nilai dalam lajur kaedah_rank, label borang]. */
+export const KAEDAH_RANK = [
+  ['GP', 'Mengikut GP'],
+  ['LULUS_GP', 'Lulus semua dahulu, kemudian GP'],
+  ['PURATA', 'Mengikut purata'],
+];
+
 const bulat = (n) => Math.round(n * 1e9) / 1e9;
 
 /** Isih gred daripada markah minimum tertinggi. skema = [{gred, min, mata, lulus:'YA'|'TIDAK'}] */
@@ -66,14 +73,18 @@ export function kiraMurid(marks, skema, { wajibLulus = [], lsTls = false } = {})
 
 /**
  * Kedudukan (seri dapat ranking sama: 1,1,3).
- * items: [{id, gp, jumlah, purata, ls}], kaedah: 'GP' | 'PURATA'
+ * items: [{id, gp, jumlah, purata, ls, lulusSemua}], kaedah: 'GP' | 'LULUS_GP' | 'PURATA'
  * GP: LS dahulu (jika TLS_DI_BAWAH), GP menaik, jumlah menurun. PURATA: purata menurun.
+ * LULUS_GP: murid lulus semua subjek diambil dahulu (TH ikut POLISI.TH_LULUS), kemudian sama seperti GP.
  * Pulang Map id -> kedudukan. Murid tanpa markah langsung tak diberi kedudukan.
  */
 export function kedudukan(items, kaedah = 'GP') {
-  const sah = items.filter((x) => (kaedah === 'GP' ? x.gp !== null && x.gp !== undefined : x.purata !== null && x.purata !== undefined));
+  const ikutPurata = kaedah === 'PURATA';
+  const sah = items.filter((x) => (ikutPurata ? x.purata !== null && x.purata !== undefined : x.gp !== null && x.gp !== undefined));
   const kunci = (x) =>
-    kaedah === 'GP' ? [POLISI.TLS_DI_BAWAH && x.ls === false ? 1 : 0, bulat(x.gp), -bulat(x.jumlah)] : [-bulat(x.purata)];
+    ikutPurata
+      ? [-bulat(x.purata)]
+      : [kaedah === 'LULUS_GP' && !x.lulusSemua ? 1 : 0, POLISI.TLS_DI_BAWAH && x.ls === false ? 1 : 0, bulat(x.gp), -bulat(x.jumlah)];
   const cmp = (a, b) => {
     for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
     return 0;

@@ -1,5 +1,6 @@
 import { h, jadual, badge, kosong, toast, confirmModal } from '../ui.js';
 import { api } from '../api.js';
+import { KAEDAH_RANK } from '/shared/kira.js';
 
 const STATUS_KELAS = { DRAF: 'warn', TERBIT: 'ok', DIKUNCI: 'bad' };
 const tindakan = {
@@ -81,7 +82,7 @@ export function peperiksaanView(root) {
     nama.value = borang.nama;
     const tarikh = h('input', { type: 'date', 'aria-label': 'Tarikh', onchange: (ev) => { borang.tarikh = ev.target.value; } });
     tarikh.value = borang.tarikh;
-    const kaedah = h('select', { 'aria-label': 'Kaedah ranking', onchange: (ev) => { borang.kaedah = ev.target.value; } }, [['GP', 'Mengikut GP'], ['PURATA', 'Mengikut purata']].map(([v, l]) => h('option', { value: v, selected: borang.kaedah === v }, l)));
+    const kaedah = h('select', { 'aria-label': 'Kaedah ranking', onchange: (ev) => { borang.kaedah = ev.target.value; } }, KAEDAH_RANK.map(([v, l]) => h('option', { value: v, selected: borang.kaedah === v }, l)));
     const tingBox = h('div', { class: 'baris' }, [1, 2, 3, 4, 5].map((t) => h('label', { class: 'kecil-cek' }, h('input', { type: 'checkbox', class: 'cek', checked: borang.tingkatan.includes(t), onchange: (ev) => { const s = new Set(borang.tingkatan); ev.target.checked ? s.add(t) : s.delete(t); borang.tingkatan = [...s].sort(); renderPanel(); } }), `T${t}`)));
     const skalaBox = h('div', {}, borang.tingkatan.map((t) => h('label', { class: 'baris' }, h('span', {}, `Skala T${t}`), h('select', { 'aria-label': `Skala tingkatan ${t}`, onchange: (ev) => { borang.skala[t] = ev.target.value; } },
       h('option', { value: '' }, 'Pilih...'), S.skala.map((k) => h('option', { value: k.skema_id, selected: borang.skala[t] === k.skema_id }, k.skema_id))))));

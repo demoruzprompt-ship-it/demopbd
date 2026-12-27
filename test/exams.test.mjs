@@ -59,6 +59,17 @@ test('S-08: validasi input (subjek tak wujud, skala hilang, tarikh rosak, nama k
   assert.equal((await c.call('GET', '/api/exams')).data.exams.length, 0);
 });
 
+test('F-05: kaedah ranking LULUS_GP disimpan, boleh ditukar; kaedah tak dikenali ditolak semasa edit', async () => {
+  const c = await ctx();
+  const r = await c.buat({ kaedah_rank: 'LULUS_GP' });
+  assert.equal(r.data.exam.kaedah_rank, 'LULUS_GP');
+  const id = r.data.exam.exam_id;
+  const put = async (b) => c.call('PUT', '/api/exams', { body: { versi: await c.versi(), exam_id: id, ...b } });
+  assert.equal((await c.call('GET', '/api/exams')).data.exams[0].kaedah_rank, 'LULUS_GP');
+  assert.equal((await put({ kaedah_rank: 'GP' })).data.exam.kaedah_rank, 'GP');
+  assert.equal((await put({ kaedah_rank: 'ENTAH' })).status, 400);
+});
+
 test('F-06: simpan markah, baca balik, TH dan kosong disimpan betul', async () => {
   const c = await ctx();
   const id = (await c.buat()).data.exam.exam_id;
