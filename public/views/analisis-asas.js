@@ -26,10 +26,11 @@ export const lsTeks = (m) => (m.ls === true ? 'LS' : m.ls === false ? 'TLS' : '-
  * Rangka skrin analisis: pemilih peperiksaan + tapis tingkatan + cetak. lukis(kotak, ctx) dipanggil setiap kali data/tapis berubah.
  * ctx = { data, semua, list (selepas tapis tingkatan), tingkatan, admin }
  */
-export function analisisHalaman(root, { tajuk, lukis, sembunyiTajukCetak = false }) {
+export function analisisHalaman(root, { tajuk, lukis, sembunyiTajukCetak = false, tapisPenuh = false }) {
   let exams = [];
   let model = null; // { data, semua }
   let tingkatan = '';
+  let kelas = ''; let subjek = ''; // hanya bila tapisPenuh
   const pemilih = h('div', { class: 'toolbar pemilih' });
   const isi = h('div');
   root.append(h('h1', { class: sembunyiTajukCetak ? 'tidak-cetak' : '' }, tajuk), pemilih, isi);
@@ -71,18 +72,27 @@ export function analisisHalaman(root, { tajuk, lukis, sembunyiTajukCetak = false
       exams.map((x) => h('option', { value: x.exam_id, selected: x.exam_id === pilihan }, `${x.nama} ${x.tahun}${x.status === 'DRAF' ? ' (Draf)' : ''}`)));
     const ting = h('select', { 'aria-label': 'Tingkatan', onchange: (e) => { tingkatan = e.target.value; render(); } },
       h('option', { value: '' }, 'Semua tingkatan'), data.exam.tingkatan.map((t) => h('option', { value: t, selected: String(t) === String(tingkatan) }, `Tingkatan ${t}`)));
+    let list = tingkatan ? semua.filter((m) => String(m.tingkatan) === String(tingkatan)) : semua;
+    const tambahan = [];
+    if (tapisPenuh) {
+      const senaraiKelas = [...new Map(list.map((m) => [m.kelas_id, m.kelas]))].sort((a, b) => String(a[1]).localeCompare(String(b[1]), 'ms'));
+      if (!senaraiKelas.some(([id]) => id === kelas)) kelas = '';
+      if (!data.subjek.some((x) => x.kod === subjek)) subjek = '';
+      const pilih = (label, semuaTeks, nilai, ops, set) => h('label', { class: 'medan-kecil' }, label, h('select', { 'aria-label': label, onchange: (e) => { set(e.target.value); render(); } }, h('option', { value: '' }, semuaTeks), ops.map(([v, l]) => h('option', { value: v, selected: v === nilai }, l))));
+      tambahan.push(pilih('Kelas', 'Semua kelas', kelas, senaraiKelas, (v) => { kelas = v; }), pilih('Subjek', 'Semua subjek', subjek, data.subjek.map((x) => [x.kod, x.nama]), (v) => { subjek = v; }));
+      if (kelas) list = list.filter((m) => m.kelas_id === kelas);
+    }
     pemilih.replaceChildren(
-      h('label', { class: 'medan-kecil' }, 'Peperiksaan', sel), h('label', { class: 'medan-kecil' }, 'Tingkatan', ting),
+      h('label', { class: 'medan-kecil' }, 'Peperiksaan', sel), h('label', { class: 'medan-kecil' }, 'Tingkatan', ting), ...tambahan,
       h('div', { class: 'baris' },
         h('button', { class: 'garis kecil', type: 'button', onclick: () => muatData(true) }, 'Muat Semula'),
         h('button', { class: 'garis kecil', type: 'button', onclick: () => window.print() }, 'Cetak')),
       h('div', { class: 'kecil' }, `${data.exam.nama} ${data.exam.tahun}${data.exam.tarikh ? ` · ${tarikhMY(data.exam.tarikh)}` : ''} · ${data.exam.status}`));
-    const list = tingkatan ? semua.filter((m) => String(m.tingkatan) === String(tingkatan)) : semua;
     if (!semua.length) { isi.replaceChildren(h('div', { class: 'kad' }, kosong('Belum ada markah untuk peperiksaan ini'))); return; }
     const kotak = h('div');
     kotak.replaceChildren = (...x) => Element.prototype.replaceChildren.apply(kotak, x.flat().filter(Boolean));
     isi.replaceChildren(kotak);
-    try { lukis(kotak, { data, semua, list, tingkatan, rerender: render }); } catch (e) { toast(`Gagal papar: ${e.message}`, 'bad'); }
+    try { lukis(kotak, { data, semua, list, tingkatan, kelas, subjek, exams, rerender: render }); } catch (e) { toast(`Gagal papar: ${e.message}`, 'bad'); }
   }
 
   muatSenarai();

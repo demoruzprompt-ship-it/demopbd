@@ -5,7 +5,7 @@ Untuk admin sekolah. Gambar diambil daripada data dummy (rekaan). Menu "Urus" ha
 ## 1. Kali pertama
 1. Buka pautan sistem, tekan **Sign in with Google** guna akaun admin.
 2. Skrin Setup Sistem: tekan **Run Setup Sistem** sekali sahaja. Tab dan data asas dicipta dalam Google Sheet.
-3. Buka **Tetapan** (menu Urus): isi nama sekolah, pengetua, logo (URL https), semak subjek, kelas, skala gred, aturan intervensi, bank ulasan.
+3. Buka **Tetapan** (menu kiri, bahagian Data & Urus): isi nama sekolah, pengetua, logo (URL https), semak subjek, kelas, skala gred, aturan intervensi, bank ulasan.
 4. **Pengguna, Log & Backup**: tambah emel guru. Pastikan sekurang-kurangnya 2 admin.
 
 ## 2. Tetapan: kelas dan subjek
@@ -36,7 +36,9 @@ Untuk admin sekolah. Gambar diambil daripada data dummy (rekaan). Menu "Urus" ha
 5. Maks 500 baris sekali paste. Paste mengikut kelas.
 
 ## 6. Analisis
-- **Sekolah**: KPI, taburan gred berwarna, **keseluruhan setiap tingkatan** (jumlah murid, L/P, purata, GP, gred), banding kelas dan heatmap. ![Sekolah](img/s03-sekolah-tingkatan.png)
+- **Menu kiri**: tekan anak panah di atas menu untuk kecilkan atau besarkan. Pada telefon, tekan ikon menu di kiri atas.
+- **Pasang sebagai aplikasi (PWA)**: Chrome atau Edge > menu > *Pasang aplikasi*; iPhone: Safari > Kongsi > *Tambah ke Skrin Utama*. Data murid tidak disimpan pada peranti, jadi internet masih diperlukan.
+- **Dashboard** (dahulu Sekolah): tapis ikut peperiksaan, tingkatan, kelas dan subjek; carta gred, prestasi murid, subjek terbaik dan perlu dibimbing, trend GPS, kategori intervensi, **keseluruhan setiap tingkatan** (jumlah murid, L/P, purata, GP, gred), banding kelas dan heatmap. ![Sekolah](img/s03-sekolah-tingkatan.png)
 - **Subjek**: pilih subjek, klik nombor untuk senarai murid gred itu. ![Subjek](img/s04-subjek.png)
 - **Murid**: cari, tapis, kedudukan, kategori intervensi. Klik nama untuk profil dan slip. ![Murid](img/s05-murid.png)
 - **Lanjutan**: gagal BM/Sejarah, jantina, analisis penuh, ranking subjek, graf. ![Lanjutan](img/s14-lanjutan.png)
